@@ -1,45 +1,92 @@
 import { os } from "@orpc/server";
-import * as z from "zod";
+import { z } from "zod";
+import { rateLimit } from "./middleware/rateLimit";
+import type { OrpcContext } from "./types";
 
-const PLANETS = [
-  { id: 1, name: "Earth", description: "Home, for now" },
-  { id: 2, name: "Mars", description: "The backup plan" },
-  { id: 3, name: "Venus", description: "Pretty from a distance" },
-];
+/**
+ * Every common oRPC error code. HTTP statuses come from oRPC's built-in map,
+ * so only the default messages are set here.
+ */
+const base = os
+  .$context<OrpcContext>()
+  .errors({
+    BAD_REQUEST: {
+      message: "The request is invalid",
+    },
+    UNAUTHORIZED: {
+      message: "Authentication is required",
+    },
+    PAYMENT_REQUIRED: {
+      message: "Payment is required to continue",
+    },
+    FORBIDDEN: {
+      message: "You do not have access to this resource",
+    },
+    NOT_FOUND: {
+      message: "The resource was not found",
+    },
+    METHOD_NOT_SUPPORTED: {
+      message: "This method is not supported",
+    },
+    NOT_ACCEPTABLE: {
+      message: "The requested response format is not available",
+    },
+    TIMEOUT: {
+      message: "The request timed out",
+    },
+    CONFLICT: {
+      message: "The resource already exists",
+    },
+    GONE: {
+      message: "The resource is no longer available",
+    },
+    LENGTH_REQUIRED: {
+      message: "The request must include a content length",
+    },
+    PRECONDITION_FAILED: {
+      message: "The resource has changed since it was last read",
+    },
+    PAYLOAD_TOO_LARGE: {
+      message: "The request is too large",
+    },
+    UNSUPPORTED_MEDIA_TYPE: {
+      message: "The content type is not supported",
+    },
+    UNPROCESSABLE_CONTENT: {
+      message: "The request could not be processed",
+    },
+    PRECONDITION_REQUIRED: {
+      message: "The request must be conditional",
+    },
+    TOO_MANY_REQUESTS: {
+      message: "Too many requests",
+      // Matches the data the rate limit middleware attaches to the error.
+      data: z.object({
+        limit: z.number().optional(),
+        remaining: z.number().optional(),
+        /** Unix timestamp in milliseconds. */
+        reset: z.number().optional(),
+      }),
+    },
+    CLIENT_CLOSED_REQUEST: {
+      message: "The client closed the request",
+    },
+    INTERNAL_SERVER_ERROR: {
+      message: "Something went wrong",
+    },
+    NOT_IMPLEMENTED: {
+      message: "This feature is not implemented yet",
+    },
+    BAD_GATEWAY: {
+      message: "An upstream service returned an invalid response",
+    },
+    SERVICE_UNAVAILABLE: {
+      message: "The service is temporarily unavailable",
+    },
+    GATEWAY_TIMEOUT: {
+      message: "An upstream service took too long to respond",
+    },
+  } as const)
+  .use(rateLimit);
 
-const listPlanets = os.handler(async () => {
-  // replace with your database query
-  return PLANETS;
-});
-
-const planetFeed = os.handler(async function* ({ signal }) {
-  const names = ["Kepler-186f", "TRAPPIST-1e", "Proxima b", "Gliese 581g"];
-
-  for (let i = 0; ; i++) {
-    signal?.throwIfAborted();
-    yield { id: i, name: names[i % names.length], at: new Date() };
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-  }
-});
-
-const planetTelemetry = os
-  .input(z.object({ planet: z.string() }))
-  .handler(async function* ({ input, signal }) {
-    while (true) {
-      signal?.throwIfAborted();
-      yield {
-        planet: input.planet,
-        temperature: Math.round(15 + Math.random() * 10),
-        at: new Date(),
-      };
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-    }
-  });
-
-export const router = {
-  planet: {
-    list: listPlanets,
-    feed: planetFeed,
-    telemetry: planetTelemetry,
-  },
-};
+export const router = base.router({});

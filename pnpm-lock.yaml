@@ -226,6 +226,12 @@ importers:
       '@orpc/client':
         specifier: 2.0.0-beta.47
         version: 2.0.0-beta.47
+      '@orpc/json-schema':
+        specifier: 2.0.0-beta.47
+        version: 2.0.0-beta.47
+      '@orpc/openapi':
+        specifier: 2.0.0-beta.47
+        version: 2.0.0-beta.47
       '@orpc/ratelimit':
         specifier: 2.0.0-beta.47
         version: 2.0.0-beta.47
@@ -235,6 +241,9 @@ importers:
       '@orpc/tanstack-query':
         specifier: 2.0.0-beta.47
         version: 2.0.0-beta.47(@tanstack/query-core@5.105.0)
+      '@orpc/zod':
+        specifier: 2.0.0-beta.47
+        version: 2.0.0-beta.47(zod@4.6.7)
       '@prisma/orm-postgres':
         specifier: 8.0.0-rc.20
         version: 8.0.0-rc.20(@prisma/cli-engine@0.9.0(@prisma/management-api-sdk@1.80.0)(magicast@0.5.5))(magicast@0.5.5)(temporal-polyfill@1.0.6)(typanion@3.14.0)(typescript@5.9.3)(vite@8.3.5(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
@@ -299,6 +308,9 @@ importers:
       '@tailwindcss/typography':
         specifier: ^0.5.20
         version: 0.5.20(tailwindcss@4.3.3)
+      '@tanstack/eslint-plugin-query':
+        specifier: ^5.105.0
+        version: 5.105.0(eslint@10.13.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)
       '@testing-library/dom':
         specifier: ^10.4.2
         version: 10.4.2
@@ -1688,6 +1700,11 @@ packages:
     peerDependencies:
       '@tanstack/query-core': '>=5.89.0'
 
+  '@orpc/zod@2.0.0-beta.47':
+    resolution: {integrity: sha512-IWu5PsJKH+D5G/ih/zZ2fO/AQWoI3VqMmJRCOIZ5gwX1Reznn4YK2OC5Hy/CVx+T8YJiXAJ0BH7185BJaK2S+Q==}
+    peerDependencies:
+      zod: '>=4.5.0'
+
   '@oxc-project/types@0.146.0':
     resolution: {integrity: sha512-XC0QsnnhVe7sLIWmYmdPw7x5P0h4W8vUU3Nv1ySgWXtvCz8NizoAEpGXA0sOYoJQV2Rl13LgURAHQ5cI5ILCSA==}
 
@@ -2409,6 +2426,15 @@ packages:
     resolution: {integrity: sha512-hwbzQuNUfcPvbegQFatVPl/MY/tcM9KLl963hQ5laJKPh81TEZ1+dNG9PirGvcaDBkp+BCshExAyKVPW91dozw==}
     peerDependencies:
       tailwindcss: '>=3.0.0 || >=4.0.0 || insiders'
+
+  '@tanstack/eslint-plugin-query@5.105.0':
+    resolution: {integrity: sha512-nQTKJa7RMzhHAl03fVchPDDgt341Onxj7MmZTNt754awyQzjCLKLM+Ki36Y6gwq8UBz8M/xDxEg8it/JOTWifQ==}
+    peerDependencies:
+      eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
+      typescript: ^5.6.0 || ^6.0.0 || ^7.0.0
+    peerDependenciesMeta:
+      typescript:
+        optional: true
 
   '@tanstack/query-core@5.105.0':
     resolution: {integrity: sha512-7p56vRmT/z4UJ6sctGIdl5WRUQyUv53IUpUwEKi2g97zMbO7zh8ZsCLffGAvCPBR4xD72e3VXsDyLwXHhoNTMQ==}
@@ -7320,6 +7346,15 @@ snapshots:
       - fastify
       - swagger-ui
 
+  '@orpc/zod@2.0.0-beta.47(zod@4.6.7)':
+    dependencies:
+      '@openapi-spec/types': 0.4.0
+      '@orpc/json-schema': 2.0.0-beta.47
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - crossws
+      - fastify
+
   '@oxc-project/types@0.146.0': {}
 
   '@oxc-project/types@0.155.0': {}
@@ -8025,6 +8060,15 @@ snapshots:
     dependencies:
       postcss-selector-parser: 6.0.10
       tailwindcss: 4.3.3
+
+  '@tanstack/eslint-plugin-query@5.105.0(eslint@10.13.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)':
+    dependencies:
+      '@typescript-eslint/utils': 8.72.0(eslint@10.13.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)
+      eslint: 10.13.0(jiti@2.7.0)(supports-color@7.2.0)
+    optionalDependencies:
+      typescript: 5.9.3
+    transitivePeerDependencies:
+      - supports-color
 
   '@tanstack/query-core@5.105.0': {}
 

@@ -1,11 +1,21 @@
 import { router } from "@/lib/orpc/router";
+import { RateLimitHandlerPlugin } from "@orpc/ratelimit";
+import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 
-const handler = new RPCHandler(router);
+const handler = new RPCHandler(router, {
+  // eslint-disable-next-line no-console
+  interceptors: [onError((error) => console.error(error))],
+  plugins: [new RateLimitHandlerPlugin()],
+});
 
 async function handleRequest(request: Request) {
   const { response } = await handler.handle(request, {
     prefix: "/rpc",
+    context: {
+      headers: request.headers,
+      source: "external",
+    },
   });
 
   return response ?? new Response("Not found", { status: 404 });
