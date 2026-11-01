@@ -1,6 +1,6 @@
 "use client";
 
-import { authClient } from "@/lib/betterAuth/authClient";
+import { authClient } from "@/lib/authClient";
 
 export default function Page() {
   const session = authClient.useSession();

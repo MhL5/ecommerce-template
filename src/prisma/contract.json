@@ -269,7 +269,7 @@
               "accessTokenExpiresAt": {
                 "nullable": true,
                 "type": {
-                  "codecId": "pg/timestamptz-date@1",
+                  "codecId": "pg/timestamptz-temporal@1",
                   "kind": "scalar"
                 }
               },
@@ -325,7 +325,7 @@
               "refreshTokenExpiresAt": {
                 "nullable": true,
                 "type": {
-                  "codecId": "pg/timestamptz-date@1",
+                  "codecId": "pg/timestamptz-temporal@1",
                   "kind": "scalar"
                 }
               },
@@ -372,13 +372,13 @@
             "storage": {
               "fields": {
                 "accessToken": {
-                  "column": "access_token"
+                  "column": "accessToken"
                 },
                 "accessTokenExpiresAt": {
-                  "column": "access_token_expires_at"
+                  "column": "accessTokenExpiresAt"
                 },
                 "accountId": {
-                  "column": "account_id"
+                  "column": "accountId"
                 },
                 "createdAt": {
                   "column": "created_at"
@@ -387,19 +387,19 @@
                   "column": "id"
                 },
                 "idToken": {
-                  "column": "id_token"
+                  "column": "idToken"
                 },
                 "password": {
                   "column": "password"
                 },
                 "providerId": {
-                  "column": "provider_id"
+                  "column": "providerId"
                 },
                 "refreshToken": {
-                  "column": "refresh_token"
+                  "column": "refreshToken"
                 },
                 "refreshTokenExpiresAt": {
-                  "column": "refresh_token_expires_at"
+                  "column": "refreshTokenExpiresAt"
                 },
                 "scope": {
                   "column": "scope"
@@ -408,7 +408,7 @@
                   "column": "updated_at"
                 },
                 "userId": {
-                  "column": "user_id"
+                  "column": "userId"
                 }
               },
               "namespaceId": "public",
@@ -3838,7 +3838,7 @@
               "expiresAt": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/timestamptz-date@1",
+                  "codecId": "pg/timestamptz-temporal@1",
                   "kind": "scalar"
                 }
               },
@@ -3916,16 +3916,16 @@
                   "column": "created_at"
                 },
                 "expiresAt": {
-                  "column": "expires_at"
+                  "column": "expiresAt"
                 },
                 "id": {
                   "column": "id"
                 },
                 "impersonatedBy": {
-                  "column": "impersonated_by"
+                  "column": "impersonatedBy"
                 },
                 "ipAddress": {
-                  "column": "ip_address"
+                  "column": "ipAddress"
                 },
                 "token": {
                   "column": "token"
@@ -3934,10 +3934,10 @@
                   "column": "updated_at"
                 },
                 "userAgent": {
-                  "column": "user_agent"
+                  "column": "userAgent"
                 },
                 "userId": {
-                  "column": "user_id"
+                  "column": "userId"
                 }
               },
               "namespaceId": "public",
@@ -4080,7 +4080,7 @@
               "banExpires": {
                 "nullable": true,
                 "type": {
-                  "codecId": "pg/timestamptz-date@1",
+                  "codecId": "pg/timestamptz-temporal@1",
                   "kind": "scalar"
                 }
               },
@@ -4092,7 +4092,7 @@
                 }
               },
               "banned": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/bool@1",
                   "kind": "scalar"
@@ -4140,8 +4140,22 @@
                   "kind": "scalar"
                 }
               },
+              "phoneNumber": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "phoneNumberVerified": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "role": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -4171,67 +4185,6 @@
                   "namespace": "public"
                 }
               },
-              "addresses": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "userId"
-                  ]
-                },
-                "to": {
-                  "model": "Address",
-                  "namespace": "public"
-                }
-              },
-              "cart": {
-                "cardinality": "1:1",
-                "nullable": true,
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "userId"
-                  ]
-                },
-                "to": {
-                  "model": "Cart",
-                  "namespace": "public"
-                }
-              },
-              "orders": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "userId"
-                  ]
-                },
-                "to": {
-                  "model": "Order",
-                  "namespace": "public"
-                }
-              },
-              "reviews": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "userId"
-                  ]
-                },
-                "to": {
-                  "model": "Review",
-                  "namespace": "public"
-                }
-              },
               "sessions": {
                 "cardinality": "1:N",
                 "on": {
@@ -4246,30 +4199,15 @@
                   "model": "Session",
                   "namespace": "public"
                 }
-              },
-              "wishlist": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "userId"
-                  ]
-                },
-                "to": {
-                  "model": "WishlistItem",
-                  "namespace": "public"
-                }
               }
             },
             "storage": {
               "fields": {
                 "banExpires": {
-                  "column": "ban_expires"
+                  "column": "banExpires"
                 },
                 "banReason": {
-                  "column": "ban_reason"
+                  "column": "banReason"
                 },
                 "banned": {
                   "column": "banned"
@@ -4281,7 +4219,7 @@
                   "column": "email"
                 },
                 "emailVerified": {
-                  "column": "email_verified"
+                  "column": "emailVerified"
                 },
                 "id": {
                   "column": "id"
@@ -4291,6 +4229,12 @@
                 },
                 "name": {
                   "column": "name"
+                },
+                "phoneNumber": {
+                  "column": "phoneNumber"
+                },
+                "phoneNumberVerified": {
+                  "column": "phoneNumberVerified"
                 },
                 "role": {
                   "column": "role"
@@ -4315,7 +4259,7 @@
               "expiresAt": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/timestamptz-date@1",
+                  "codecId": "pg/timestamptz-temporal@1",
                   "kind": "scalar"
                 }
               },
@@ -4355,7 +4299,7 @@
                   "column": "created_at"
                 },
                 "expiresAt": {
-                  "column": "expires_at"
+                  "column": "expiresAt"
                 },
                 "id": {
                   "column": "id"
@@ -4553,17 +4497,17 @@
           "table": {
             "account": {
               "columns": {
-                "access_token": {
+                "accessToken": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
                 },
-                "access_token_expires_at": {
-                  "codecId": "pg/timestamptz-date@1",
+                "accessTokenExpiresAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
                   "dataType": "pg/timestamptz",
                   "nullable": true
                 },
-                "account_id": {
+                "accountId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
@@ -4582,7 +4526,7 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
-                "id_token": {
+                "idToken": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
@@ -4592,18 +4536,18 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
-                "provider_id": {
+                "providerId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
                 },
-                "refresh_token": {
+                "refreshToken": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
                 },
-                "refresh_token_expires_at": {
-                  "codecId": "pg/timestamptz-date@1",
+                "refreshTokenExpiresAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
                   "dataType": "pg/timestamptz",
                   "nullable": true
                 },
@@ -4621,7 +4565,7 @@
                   },
                   "nullable": false
                 },
-                "user_id": {
+                "userId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
@@ -4630,12 +4574,12 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "account_user_id_idx"
+                    "name": "account_userId_idx_a489d58a"
                   },
                   "onDelete": "cascade",
                   "source": {
                     "columns": [
-                      "user_id"
+                      "userId"
                     ],
                     "namespaceId": "public",
                     "tableName": "account"
@@ -4652,9 +4596,10 @@
               "indexes": [
                 {
                   "columns": [
-                    "user_id"
+                    "userId"
                   ],
-                  "name": "account_user_id_idx",
+                  "name": "account_userId_idx_a489d58a",
+                  "prefix": "account_userId_idx",
                   "unique": false
                 }
               ],
@@ -7875,8 +7820,8 @@
                   },
                   "nullable": false
                 },
-                "expires_at": {
-                  "codecId": "pg/timestamptz-date@1",
+                "expiresAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
                   "dataType": "pg/timestamptz",
                   "nullable": false
                 },
@@ -7885,12 +7830,12 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
-                "impersonated_by": {
+                "impersonatedBy": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
                 },
-                "ip_address": {
+                "ipAddress": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
@@ -7909,12 +7854,12 @@
                   },
                   "nullable": false
                 },
-                "user_agent": {
+                "userAgent": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
                 },
-                "user_id": {
+                "userId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
@@ -7923,12 +7868,12 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "session_user_id_idx"
+                    "name": "session_userId_idx_a489d58a"
                   },
                   "onDelete": "cascade",
                   "source": {
                     "columns": [
-                      "user_id"
+                      "userId"
                     ],
                     "namespaceId": "public",
                     "tableName": "session"
@@ -7945,9 +7890,10 @@
               "indexes": [
                 {
                   "columns": [
-                    "user_id"
+                    "userId"
                   ],
-                  "name": "session_user_id_idx",
+                  "name": "session_userId_idx_a489d58a",
+                  "prefix": "session_userId_idx",
                   "unique": false
                 }
               ],
@@ -8064,12 +8010,12 @@
             },
             "user": {
               "columns": {
-                "ban_expires": {
-                  "codecId": "pg/timestamptz-date@1",
+                "banExpires": {
+                  "codecId": "pg/timestamptz-temporal@1",
                   "dataType": "pg/timestamptz",
                   "nullable": true
                 },
-                "ban_reason": {
+                "banReason": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
@@ -8081,7 +8027,7 @@
                     "kind": "literal",
                     "value": false
                   },
-                  "nullable": false
+                  "nullable": true
                 },
                 "created_at": {
                   "codecId": "pg/timestamptz-date@1",
@@ -8097,7 +8043,7 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
-                "email_verified": {
+                "emailVerified": {
                   "codecId": "pg/bool@1",
                   "dataType": "pg/bool",
                   "default": {
@@ -8121,14 +8067,20 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "phoneNumber": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "phoneNumberVerified": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "nullable": true
+                },
                 "role": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "default": {
-                    "kind": "literal",
-                    "value": "customer"
-                  },
-                  "nullable": false
+                  "nullable": true
                 },
                 "updated_at": {
                   "codecId": "pg/timestamptz-date@1",
@@ -8152,6 +8104,11 @@
                   "columns": [
                     "email"
                   ]
+                },
+                {
+                  "columns": [
+                    "phoneNumber"
+                  ]
                 }
               ]
             },
@@ -8166,8 +8123,8 @@
                   },
                   "nullable": false
                 },
-                "expires_at": {
-                  "codecId": "pg/timestamptz-date@1",
+                "expiresAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
                   "dataType": "pg/timestamptz",
                   "nullable": false
                 },
@@ -8202,7 +8159,8 @@
                   "columns": [
                     "identifier"
                   ],
-                  "name": "verification_identifier_idx",
+                  "name": "verification_identifier_idx_79a0dbb3",
+                  "prefix": "verification_identifier_idx",
                   "unique": false
                 }
               ],
@@ -8367,7 +8325,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e3edaadcc975e011459c9be874ce750ee9f6b5c3d32a024d32c21472ee93b3c6"
+    "storageHash": "b43f4687b95776a8d4b2f89310eaab43846b26ae531db0e04a44f31a130a63c0"
   },
   "execution": {
     "executionHash": "0b26a923111ed6b6335b4bda6d80d320c0c5e1cb036d89ba895f8c1efe038807",
