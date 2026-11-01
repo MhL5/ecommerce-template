@@ -5,6 +5,7 @@ import Providers from "@/providers";
 import "@/styles/globals.css";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import NextTopLoader from "nextjs-toploader";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -31,6 +32,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={cn("h-full", "antialiased", "font-sans", inter.variable)}
     >
       <body className="flex min-h-full flex-col">
+        <NextTopLoader
+          color="var(--primary)"
+          height={2}
+          showSpinner={false}
+          shadow={false}
+        />
         <Providers>{children}</Providers>
       </body>
     </html>
