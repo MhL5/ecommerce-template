@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { phoneNumber } from "better-auth/plugins";
 import { admin } from "better-auth/plugins";
+import { dash } from "@better-auth/infra";
 
 const auth = betterAuth({
   database: prismaAdapter(db, {
@@ -18,6 +19,7 @@ const auth = betterAuth({
       },
     }),
     admin(),
+    dash(),
   ],
 });
 

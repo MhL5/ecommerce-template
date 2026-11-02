@@ -17,6 +17,7 @@ const serverEnv = createEnv({
     NEXT_AWS_REGION: z.string().min(1),
     // BetterAuth
     BETTER_AUTH_SECRET: z.string().min(32),
+    BETTER_AUTH_API_KEY: z.string().min(1),
     BETTER_AUTH_URL: urlSchema,
   },
   experimental__runtimeEnv: process.env,

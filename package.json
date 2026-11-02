@@ -22,6 +22,7 @@
     "@aws-sdk/client-s3": "^3.1160.0",
     "@aws-sdk/s3-request-presigner": "^3.1160.0",
     "@base-ui/react": "^1.9.0",
+    "@better-auth/infra": "^0.4.25",
     "@hugeicons/core-free-icons": "^4.3.5",
     "@hugeicons/react": "^1.1.10",
     "@orpc/client": "2.0.0-beta.47",

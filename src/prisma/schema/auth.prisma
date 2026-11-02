@@ -7,14 +7,14 @@ model User {
   email               String
   emailVerified       Boolean              @default(false)
   image               String?
-  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt           DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
   phoneNumber         String?
   phoneNumberVerified Boolean?
   role                String?
   banned              Boolean?             @default(false)
   banReason           String?
-  banExpires          DateTime?            @db.Timestamptz
+  banExpires          DateTime?
   sessions            Session[]
   accounts            Account[]
   addresses           Address[]
@@ -32,10 +32,10 @@ model User {
 
 model Session {
   id             String   @id
-  expiresAt      DateTime @db.Timestamptz
+  expiresAt      DateTime
   token          String
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
   ipAddress      String?
   userAgent      String?
   userId         String
@@ -56,12 +56,12 @@ model Account {
   accessToken           String?
   refreshToken          String?
   idToken               String?
-  accessTokenExpiresAt  DateTime? @db.Timestamptz
-  refreshTokenExpiresAt DateTime? @db.Timestamptz
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
   scope                 String?
   password              String?
-  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt             DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
   @@index([userId])
   @@map("account")
@@ -71,9 +71,9 @@ model Verification {
   id         String   @id
   identifier String
   value      String
-  expiresAt  DateTime @db.Timestamptz
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@index([identifier])
   @@map("verification")
