@@ -1,5 +1,3 @@
-// use prisma-8
-
 // Catalog: categories, brands and products.
 //
 // A product is the thing a customer browses; a variant is the thing they buy.
@@ -12,16 +10,17 @@
 // (Material, Wattage, …) are in attributes.prisma.
 
 enum ProductStatus {
-  @@type("pg/text@1")
-  draft    = "draft"
-  active   = "active"
-  archived = "archived"
+  draft
+  active
+  archived
+
+  @@map("product_status")
 }
 
 model Category {
-  id          Id                  @id
+  id          String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   /// Parent category for nesting, e.g. Clothing → Shirts.
-  parentId    Uuid?               @map("parent_id")
+  parentId    String?             @map("parent_id") @db.Uuid
   parent      Category?           @relation("CategoryParent", fields: [parentId], references: [id], onDelete: SetNull)
   slug        String              @unique
   name        String
@@ -33,52 +32,57 @@ model Category {
   products    Product[]
   /// Join rows; each carries its `attribute`.
   attributes  CategoryAttribute[]
-  +Timestamps
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@index([parentId], map: "category_parent_id_idx")
   @@map("category")
 }
 
 model Brand {
-  id          Id        @id
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   slug        String    @unique
   name        String
   description String?
   logo        String?
   products    Product[]
-  +Timestamps
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("brand")
 }
 
 model Product {
-  id              Id                      @id
+  id              String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   slug            String                  @unique
   name            String
-  brandId         Uuid?                   @map("brand_id")
+  brandId         String?                 @map("brand_id") @db.Uuid
   brand           Brand?                  @relation(fields: [brandId], references: [id], onDelete: SetNull)
-  categoryId      Uuid?                   @map("category_id")
+  categoryId      String?                 @map("category_id") @db.Uuid
   category        Category?               @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   description     String                  @default("")
   /// Short selling points shown above the fold.
-  highlights      String[]                @default(sql`'{}'`)
-  tags            String[]                @default(sql`'{}'`)
+  highlights      String[]                @default([])
+  tags            String[]                @default([])
   status          ProductStatus           @default(draft)
   featured        Boolean                 @default(false)
   /// Cached from published reviews so listings can sort without a join.
-  ratingAverage   Numeric(3, 2)           @default(0) @map("rating_average")
+  ratingAverage   Decimal                 @default(0) @map("rating_average") @db.Decimal(3, 2)
   reviewCount     Int                     @default(0) @map("review_count")
   seoTitle        String?                 @map("seo_title")
   seoDescription  String?                 @map("seo_description")
   /// Escape hatch for data that doesn't deserve a column or attribute.
-  metadata        Jsonb                   @default(sql`'{}'::jsonb`)
-  publishedAt     TimestamptzJsDate?      @map("published_at")
+  metadata        Json                    @default("{}")
+  publishedAt     DateTime?               @map("published_at") @db.Timestamptz
   options         ProductOption[]
   variants        ProductVariant[]
   images          ProductImage[]
   attributeValues ProductAttributeValue[]
   reviews         Review[]
-  +Timestamps
+  wishlistItems   WishlistItem[]
+  orderItems      OrderItem[]
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@index([categoryId], map: "product_category_id_idx")
   @@index([brandId], map: "product_brand_id_idx")

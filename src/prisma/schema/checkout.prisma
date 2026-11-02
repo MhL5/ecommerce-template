@@ -1,5 +1,3 @@
-// use prisma-8
-
 // Checkout configuration: discount codes and shipping methods.
 //
 // Both are shop-managed settings that carts and orders point at. Orders copy
@@ -10,14 +8,18 @@
 /// - `fixed`: `value` is cents off the subtotal
 /// - `free_shipping`: shipping costs nothing; `value` is ignored
 enum DiscountKind {
-  @@type("pg/text@1")
-  percent       = "percent"
-  fixed         = "fixed"
-  free_shipping = "free_shipping"
+  percent
+  fixed
+  free_shipping
+
+  @@map("discount_kind")
 }
 
+/// In migration SQL only:
+/// - `discount_value_ck`: `value >= 0`
+/// - `discount_percent_ck`: percent discounts are at most 100
 model Discount {
-  id                    Id                   @id
+  id                    String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   /// Stored upper-case; match codes case-insensitively.
   code                  String               @unique
   description           String               @default("")
@@ -25,8 +27,8 @@ model Discount {
   value                 Int                  @default(0)
   /// Minimum subtotal in cents for the code to apply.
   minSubtotal           Int?                 @map("min_subtotal")
-  startsAt              TimestamptzJsDate?   @map("starts_at")
-  endsAt                TimestamptzJsDate?   @map("ends_at")
+  startsAt              DateTime?            @map("starts_at") @db.Timestamptz
+  endsAt                DateTime?            @map("ends_at") @db.Timestamptz
   /// Total redemptions allowed across all customers.
   usageLimit            Int?                 @map("usage_limit")
   usageLimitPerCustomer Int?                 @map("usage_limit_per_customer")
@@ -34,28 +36,31 @@ model Discount {
   usedCount             Int                  @default(0) @map("used_count")
   isActive              Boolean              @default(true) @map("is_active")
   redemptions           DiscountRedemption[]
-  +Timestamps
+  carts                 Cart[]
+  orders                Order[]
+  createdAt             DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
-  @@check(expression: sql`value >= 0`, name: "discount_value_ck")
-  @@check(expression: sql`kind <> 'percent' or value <= 100`, name: "discount_percent_ck")
   @@map("discount")
 }
 
 model ShippingMethod {
-  id               Id      @id
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   /// Stable key used in code, e.g. "standard" or "express".
-  code             String  @unique
+  code             String   @unique
   name             String
   description      String?
   /// Price in integer cents.
   price            Int
   /// Subtotal in cents at or above which shipping is free.
-  freeOverSubtotal Int?    @map("free_over_subtotal")
-  minDeliveryDays  Int?    @map("min_delivery_days")
-  maxDeliveryDays  Int?    @map("max_delivery_days")
-  isActive         Boolean @default(true) @map("is_active")
-  position         Int     @default(0)
-  +Timestamps
+  freeOverSubtotal Int?     @map("free_over_subtotal")
+  minDeliveryDays  Int?     @map("min_delivery_days")
+  maxDeliveryDays  Int?     @map("max_delivery_days")
+  isActive         Boolean  @default(true) @map("is_active")
+  position         Int      @default(0)
+  orders           Order[]
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("shipping_method")
 }

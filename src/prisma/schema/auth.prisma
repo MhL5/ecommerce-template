@@ -1,19 +1,29 @@
-// use prisma-8
+// Better Auth tables. Field names follow Better Auth's schema; the relations
+// below `accounts` on User are this shop's tables pointing back at the user.
+
 model User {
-  id                  String    @id
+  id                  String               @id
   name                String
   email               String
-  emailVerified       Boolean   @default(false)
+  emailVerified       Boolean              @default(false)
   image               String?
-  +Timestamps
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   phoneNumber         String?
   phoneNumberVerified Boolean?
   role                String?
-  banned              Boolean?  @default(false)
+  banned              Boolean?             @default(false)
   banReason           String?
-  banExpires          DateTime?
+  banExpires          DateTime?            @db.Timestamptz
   sessions            Session[]
   accounts            Account[]
+  addresses           Address[]
+  wishlistItems       WishlistItem[]
+  cart                Cart?
+  orders              Order[]
+  orderStatusEvents   OrderStatusEvent[]
+  discountRedemptions DiscountRedemption[]
+  reviews             Review[]
 
   @@unique([email])
   @@unique([phoneNumber])
@@ -22,9 +32,10 @@ model User {
 
 model Session {
   id             String   @id
-  expiresAt      DateTime
+  expiresAt      DateTime @db.Timestamptz
   token          String
-  +Timestamps
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   ipAddress      String?
   userAgent      String?
   userId         String
@@ -45,11 +56,12 @@ model Account {
   accessToken           String?
   refreshToken          String?
   idToken               String?
-  accessTokenExpiresAt  DateTime?
-  refreshTokenExpiresAt DateTime?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz
+  refreshTokenExpiresAt DateTime? @db.Timestamptz
   scope                 String?
   password              String?
-  +Timestamps
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@index([userId])
   @@map("account")
@@ -59,8 +71,9 @@ model Verification {
   id         String   @id
   identifier String
   value      String
-  expiresAt  DateTime
-  +Timestamps
+  expiresAt  DateTime @db.Timestamptz
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@index([identifier])
   @@map("verification")

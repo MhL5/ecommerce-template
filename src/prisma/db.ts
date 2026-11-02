@@ -1,12 +1,18 @@
-import postgres from "@prisma/orm-postgres/runtime";
-import { contractFromJson } from "@prisma/orm-postgres/static";
+import { PrismaPg } from "@prisma/adapter-pg";
 
-import type { Contract } from "./contract";
-import contractJson from "./contract.json" with { type: "json" };
+import { PrismaClient } from "./generated/client";
 
-const contract = contractFromJson<Contract>(contractJson);
+const createClient = () =>
+  new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env["NEXT_DATABASE_URL"] }),
+  });
 
-/** Process-wide client. Scripts call `db.close()` when done; servers never do. */
-const db = postgres({ contract, url: process.env["NEXT_DATABASE_URL"] });
+// Reuse one client across dev hot reloads instead of opening a new pool each time.
+const globalForDb = globalThis as unknown as { db?: PrismaClient };
 
-export { contract, db };
+/** Process-wide client. Scripts call `db.$disconnect()` when done; servers never do. */
+const db = globalForDb.db ?? createClient();
+
+if (process.env.NODE_ENV !== "production") globalForDb.db = db;
+
+export { db };

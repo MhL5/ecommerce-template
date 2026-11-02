@@ -1,13 +1,10 @@
-// use prisma-8
-
-// Shared building blocks used by every other file in this folder.
+// Generator, datasource and conventions shared by every file in this folder.
 //
-// The data contract is split by domain across `src/prisma/schema/*.prisma`
-// (`prisma.config.ts` reads them all as one contract). Edit the files here, then
-// run `pnpm db:emit` to regenerate `contract.json` / `contract.d.ts` in
-// `src/prisma/`.
+// The schema is split by domain across `src/prisma/schema/*.prisma`
+// (`prisma.config.ts` points the CLI at the folder). Edit the files here, then
+// run `pnpm db:generate` to regenerate the client in `src/prisma/generated/`.
 //
-//   base.prisma        shared types and mixins (this file)
+//   base.prisma        generator, datasource and conventions (this file)
 //   auth.prisma        User, Session, Account, Verification (Better Auth)
 //   catalog.prisma     Category, Brand, Product
 //   variants.prisma    options, variants and product images
@@ -19,23 +16,26 @@
 //
 // Conventions:
 // - Table and column names stay snake_case in Postgres (`@map` / `@@map`);
-//   fields are camelCase in TypeScript.
+//   fields are camelCase in TypeScript. Better Auth's tables keep its own
+//   camelCase columns.
+// - Domain tables use uuid ids:
+//     id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+//   Auth tables use Better Auth's text ids.
+// - Rows that change get `createdAt` + `updatedAt`; append-only rows get
+//   `createdAt` only. All timestamps are `timestamptz`.
 // - Money is always integer cents.
+// - Check constraints and the expression index on `product_attribute_value`
+//   can't be expressed here; they live in the SQL of the migration that adds
+//   the table (see `src/prisma/migrations/`). Each is noted on its model.
 //
 // See docs/adr/0001-product-variants-and-attributes.md for the catalog model.
 
-types {
-  /// Primary key for domain tables (auth tables use Better Auth's text ids).
-  Id = Uuid @default(sql`gen_random_uuid()`)
+generator client {
+  provider        = "prisma-client"
+  output          = "../generated"
+  previewFeatures = ["partialIndexes"]
 }
 
-/// `createdAt` + `updatedAt`, for rows that change over time.
-model mixin Timestamps {
-  createdAt temporal.CreatedAtJsDate @default(now()) @map("created_at")
-  updatedAt temporal.UpdatedAtJsDate @default(now()) @map("updated_at")
-}
-
-/// `createdAt` only, for append-only rows.
-model mixin CreatedAt {
-  createdAt temporal.CreatedAtJsDate @default(now()) @map("created_at")
+datasource db {
+  provider = "postgresql"
 }

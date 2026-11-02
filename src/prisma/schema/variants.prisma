@@ -1,5 +1,3 @@
-// use prisma-8
-
 // Product options, variants and images.
 //
 //   Product ─┬─ ProductOption ── ProductOptionValue       "Color" → "Red"
@@ -10,12 +8,13 @@
 
 /// An axis a product varies on, e.g. "Color" or "Size".
 model ProductOption {
-  id        Id                   @id
-  productId Uuid                 @map("product_id")
-  product   Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
-  name      String
-  position  Int                  @default(0)
-  values    ProductOptionValue[]
+  id            String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId     String                      @map("product_id") @db.Uuid
+  product       Product                     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name          String
+  position      Int                         @default(0)
+  values        ProductOptionValue[]
+  variantValues ProductVariantOptionValue[]
 
   @@unique([productId, name], map: "product_option_product_name_uq")
   @@map("product_option")
@@ -23,13 +22,14 @@ model ProductOption {
 
 /// One choice on an option, e.g. "Red" for Color.
 model ProductOptionValue {
-  id       Id            @id
-  optionId Uuid          @map("option_id")
-  option   ProductOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
-  value    String
+  id            String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  optionId      String                      @map("option_id") @db.Uuid
+  option        ProductOption               @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  value         String
   /// Hex colour or image URL for swatch pickers.
-  swatch   String?
-  position Int           @default(0)
+  swatch        String?
+  position      Int                         @default(0)
+  variantValues ProductVariantOptionValue[]
 
   @@unique([optionId, value], map: "product_option_value_option_value_uq")
   // Target for the composite FK that keeps a variant's value on the right option.
@@ -38,9 +38,13 @@ model ProductOptionValue {
 }
 
 /// A sellable combination of option values (or the single default variant).
+///
+/// In migration SQL only:
+/// - `product_variant_price_ck`: `price >= 0`
+/// - `product_variant_compare_at_price_ck`: `compare_at_price` is above `price`
 model ProductVariant {
-  id              Id                          @id
-  productId       Uuid                        @map("product_id")
+  id              String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId       String                      @map("product_id") @db.Uuid
   product         Product                     @relation(fields: [productId], references: [id], onDelete: Cascade)
   sku             String?                     @unique
   barcode         String?
@@ -62,25 +66,26 @@ model ProductVariant {
   optionValues    ProductVariantOptionValue[]
   images          ProductImage[]
   attributeValues ProductAttributeValue[]
-  +Timestamps
+  cartItems       CartItem[]
+  orderItems      OrderItem[]
+  createdAt       DateTime                    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime                    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@index([productId], map: "product_variant_product_id_idx")
   // At most one default variant per product.
-  @@index([productId], where: sql`is_default`, unique: true, name: "product_variant_one_default_uq")
+  @@unique([productId], where: raw("is_default"), map: "product_variant_one_default_uq")
   // Target for the composite FKs (image, attribute value) that keep a variant on its product.
   @@unique([productId, id], map: "product_variant_product_id_uq")
-  @@check(expression: sql`price >= 0`, name: "product_variant_price_ck")
-  @@check(expression: sql`compare_at_price is null or compare_at_price > price`, name: "product_variant_compare_at_price_ck")
   @@map("product_variant")
 }
 
 /// Which value a variant has for each option (one value per option).
 model ProductVariantOptionValue {
-  variantId     Uuid               @map("variant_id")
+  variantId     String             @map("variant_id") @db.Uuid
   variant       ProductVariant     @relation(fields: [variantId], references: [id], onDelete: Cascade)
-  optionId      Uuid               @map("option_id")
+  optionId      String             @map("option_id") @db.Uuid
   option        ProductOption      @relation(fields: [optionId], references: [id], onDelete: Cascade)
-  optionValueId Uuid               @map("option_value_id")
+  optionValueId String             @map("option_value_id") @db.Uuid
   value         ProductOptionValue @relation(fields: [optionId, optionValueId], references: [optionId, id], onDelete: Cascade, map: "product_variant_option_value_value_fk")
 
   @@id([variantId, optionId])
@@ -90,15 +95,16 @@ model ProductVariantOptionValue {
 
 /// Product gallery. Images with a `variantId` show when that variant is picked.
 model ProductImage {
-  id        Id              @id
-  productId Uuid            @map("product_id")
+  id        String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId String          @map("product_id") @db.Uuid
   product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
-  variantId Uuid?           @map("variant_id")
+  variantId String?         @map("variant_id") @db.Uuid
   variant   ProductVariant? @relation(fields: [productId, variantId], references: [productId, id], onDelete: Cascade, map: "product_image_variant_fk")
   url       String
   alt       String          @default("")
   position  Int             @default(0)
-  +Timestamps
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@index([productId], map: "product_image_product_id_idx")
   @@map("product_image")
