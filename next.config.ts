@@ -30,6 +30,7 @@ const nextConfig: NextConfig = {
     typedEnv: true,
     authInterrupts: true,
     turbopackRustReactCompiler: true,
+    agentUpgrade: "security",
   },
 };
 
