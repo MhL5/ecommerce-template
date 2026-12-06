@@ -1,14 +1,8 @@
-# Progress: mock data → Postgres + Better Auth + oRPC
+# Progress
 
-Goal: the shop and admin read and write through the backend (oRPC procedures
-over Prisma/Postgres, Better Auth for accounts) instead of the static mock data
-and `localStorage` stores.
-
-Done when:
-
-- [x] Backend APIs are written (oRPC routers for every domain)
-- [x] The app uses the backend APIs instead of mock data
-- [x] Mock data is removed (`src/features/*/api/data`, `*-store.ts`, `createLocalStore`)
+The shop and admin run on oRPC procedures over Prisma/Postgres, with Better Auth
+for accounts. The mock data and `localStorage` stores are gone. What is left is
+what stands between this and a real, selling shop.
 
 ## Architecture
 
@@ -24,113 +18,91 @@ Server Components ──"use cache" queries ───────┘        │
 - **Procedures** live next to their feature: `src/features/<feature>/api/router.ts`,
   merged in `src/lib/orpc/router.ts`. Shared builders (`publicProcedure`,
   `authedProcedure`, `adminProcedure`) are in `src/lib/orpc/base.ts`.
-- **DTOs**: the UI keeps its existing types (`Product`, `Order`, `CartItem`, …).
+- **DTOs**: the UI keeps its own types (`Product`, `Order`, `CartItem`, …).
   Server-side mappers (`src/features/<feature>/server/*.ts`) turn Prisma rows
-  into those shapes, so components barely change.
+  into those shapes.
 - **Public catalogue reads** (home, listing, product page, sitemap) are server
   functions with `"use cache"` + `cacheTag("catalog")`
-  (`src/features/products/server/queries.ts`). The `catalog.*` procedures call
-  the same functions; admin product edits, reviews and checkout call
-  `revalidateTag("catalog", { expire: 0 })`.
+  (`src/features/products/server/queries.ts`). Admin product edits, reviews and
+  checkout call `revalidateTag("catalog", { expire: 0 })`.
 - **Personal data** (cart, wishlist, orders, addresses, own review) is fetched
   on the client with `orpc.*.queryOptions()` and changed with mutations that
   invalidate the matching query keys.
-- **Auth**: Better Auth email + password. `useSession()` wraps
-  `authClient.useSession()`; roles are Better Auth admin-plugin roles
-  (`admin` / `user`, shown as `admin` / `customer` in the UI).
+- **Auth**: Better Auth email + password. Roles are Better Auth admin-plugin
+  roles (`admin` / `user`, shown as `admin` / `customer` in the UI).
 - **Cart**: one `cart` row per signed-in user, or per guest via an httpOnly
-  `cart_token` cookie. The guest cart is merged into the user's cart the first
-  time the signed-in user reads their cart.
+  `cart_token` cookie. The guest cart merges into the user's cart on first read
+  after sign-in.
 - **Checkout**: one transaction re-prices the cart from the DB, validates the
-  discount code (dates, limits, minimum subtotal), checks and decrements stock,
-  writes order + items + status event + mock payment (brand/last4 only) +
-  discount redemption, then empties the cart.
+  discount code, checks and decrements stock, writes order + items + status
+  event + mock payment + discount redemption, then empties the cart.
 - **Seed**: `pnpm db:seed` (`src/prisma/seed/`) writes the demo catalogue,
-  users (with Better Auth credential accounts), reviews, discounts, shipping
-  methods and order history. The data that used to be mock data now lives only
-  in `src/prisma/seed/data/` and is never imported by the app.
-
-## Checklist
-
-### Backend
-- [x] oRPC base: context with Better Auth session, `authed` / `admin` middleware
-- [x] Fix `orpc.ts` SSR detection (`import.meta.env` is Vite-only) and load `orpc.server.ts` server-side only
-- [x] `catalog`: categories, brands, price bounds, query (filters/sort/pagination/facets), bySlug, featured, new arrivals, deals, related
-- [x] `cart`: get, add, setQuantity, remove, clear (guest cookie + merge on sign-in)
-- [x] `wishlist`: list, ids, toggle, clear
-- [x] `checkout`: shipping methods, validate discount code, place order
-- [x] `orders`: mine, byId, cancel
-- [x] `addresses`: list, save, delete, setDefault
-- [x] `reviews`: forProduct, mine (for product), submit
-- [x] `account`: profile update via Better Auth (`updateUser`, `changePassword`)
-- [x] `admin.products`: list, create, update (incl. per-variant stock), delete
-- [x] `admin.orders`: list, setStatus (restock on cancel)
-- [x] `admin.customers`: list (accounts + guests with order stats)
-- [x] `admin.reviews`: list, setStatus, delete (recompute product rating)
-- [x] `admin.discounts`: list, save, setActive, delete
-- [x] Seed script for Prisma 7 + Better Auth passwords
-
-### Frontend
-- [x] Auth: login / register / logout / profile / change password via Better Auth
-- [x] Home, listing, product page, sitemap from the DB
-- [x] Cart (sheet, page, quick add, add to cart form)
-- [x] Wishlist
-- [x] Checkout + success page
-- [x] Account: overview, orders (cancel), addresses
-- [x] Reviews: prompt + write dialog
-- [x] Admin: dashboard, products, orders, customers, reviews, discounts
-
-### Cleanup
-- [x] Delete `src/features/*/api/data/*`, every `*-store.ts`, `createLocalStore`
-      (`use-hydrated` stays: the variant picker still needs it)
-- [x] README: replace "mock data" sections
-- [x] `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`
-- [x] Smoke test: API flows with curl (guest cart → discount → order; sign-in as
-      customer and admin; role checks), home page rendered from the DB in the
-      browser. Clicking through the UI by hand is still to do (see below).
+  users, reviews, discounts, shipping methods and order history.
+- **Products model**: options → variants (SKU, price, stock per variant) plus
+  typed attributes. See `docs/adr/0001-product-variants-and-attributes.md`.
 
 ## Decisions
 
-- Wishlist needs an account (the `wishlist_item` table is keyed by user). Signed-out
-  visitors who press the heart are sent to sign in.
-- Order statuses in the UI stay `processing → shipped → delivered` / `cancelled`;
-  new orders start as `processing` with a `paid` mock payment. The DB's `pending`
-  and `refunded` are not produced by the app.
-- "Reset catalog" / "Reset discount codes" buttons are gone: they only undid
-  `localStorage` overrides. Re-run `pnpm db:seed --reset` instead.
+- Wishlist needs an account; signed-out visitors who press the heart are sent
+  to sign in.
+- New orders start as `processing` with a `paid` mock payment. The DB's
+  `pending` and `refunded` statuses are not produced by the app yet.
 - Deleting a product in the admin archives it (`status = archived`): it leaves
   the shop, carts and wishlists, while old orders keep their snapshot.
-- Product ratings: the seeded `rating_average` / `review_count` stand for more
-  reviews than exist as rows, so publishing / unpublishing a review adjusts
-  them incrementally instead of recomputing from rows.
-- Checkout never sends the card number or CVC to the server; the browser
-  validates the test card and sends only brand + last four.
-- Discount codes are no longer listed on the checkout page (they were visible
-  to everyone in the mock); `checkout.validateDiscount` checks one code at a
-  time and is rate limited.
+- Seeded `rating_average` / `review_count` stand for more reviews than exist as
+  rows, so publishing / unpublishing a review adjusts them incrementally.
+- Checkout never sends the card number or CVC to the server; only brand + last
+  four.
+- Discount codes are checked one at a time (`checkout.validateDiscount`, rate
+  limited), never listed.
 - Guest orders show up in "My orders" only when the account's email is
-  verified (the seeded demo account is), so nobody can claim someone else's
-  guest orders by registering with their email.
-- Catalogue listing filters and facets run in memory over the cached product
-  list. Fine for a few hundred products; move them into SQL if the catalogue
-  grows a lot.
+  verified.
+- Catalogue filters and facets run in memory over the cached product list.
+  Fine for a few hundred products; move to SQL if the catalogue grows a lot.
 
-## Log
+## Still to do
 
-- 2026-11-05: surveyed codebase, wrote this plan.
-- 2026-11-05: moved the mock data into `src/prisma/seed/data` and ported the
-  old seed to Prisma 7 with Better Auth password hashes; seeded the dev DB.
-- 2026-11-05: wrote the oRPC routers (catalog, cart, wishlist, checkout,
-  orders, addresses, reviews, admin) and the client hooks; rewired every
-  page; deleted the stores. `pnpm typecheck`, `eslint src`, `pnpm test` and
-  `pnpm build` pass.
-- 2026-11-05: expired guest carts are deleted when a new guest cart is
-  created; `useUserOrders(enabled)` can be switched off while signed out.
+### Blocks selling
 
-## Still to do by hand
+- [ ] **Real payments.** `place-order.ts` marks every order `paid` with provider
+      `mock`, and `PaymentFields.tsx` is a test-card form. Needs a gateway
+      (e.g. Stripe), a webhook, a `pending` → `paid` / `failed` order flow, and
+      refunds. Decide gateway, currency and countries first.
+- [ ] **Admin: options and variants.** Product form creates one default variant
+      with one price and stock. Needs: define options (Color, Size), generate
+      variants from them, per-variant price / compare-at / SKU / stock /
+      weight, and regenerate variants when options change. Today the price
+      update overwrites every variant's price.
+- [ ] **Admin: attributes.** Define attributes (type, unit, filterable,
+      select options), suggest them per category (`category_attribute`), and set
+      values on a product or variant (Material, Grade, …). Only
+      `products/server/mappers.ts` reads them today.
+- [ ] **Storefront: attributes.** Show them on the product page (specs tab) and
+      add filterable ones as facets on the listing.
+- [ ] **Product image upload.** New products get their category's image.
+      `src/lib/s3-client.ts` exists but nothing uses it. Needs upload (presigned
+      URL), multiple images, ordering, alt text, and per-variant images.
+- [ ] **Transactional email.** Order confirmation, shipped, password reset,
+      email verification. No email provider is wired up.
 
-- Click through in a visible browser: add to cart (guest), sign in and check
-  the cart merges, checkout with `4242 4242 4242 4242`, cancel an order,
-  write a review, then moderate it, edit a product and a discount in /admin.
-- The smoke test left one guest order (`NS-XGLL3B`, 2 × Pulse Smartwatch, stock
-  taken) in the dev DB. `pnpm db:seed --reset` wipes it along with everything else.
+### Before launch
+
+- [ ] Order lifecycle: payment-failure and abandoned-order handling; admin
+      refund and partial-fulfilment actions.
+- [ ] Tax and shipping: flat tax rate today; shipping is by method only (no
+      zones, countries or weight-based rates).
+- [ ] Tests for checkout (stock taking, discount limits, totals) and the
+      payment flow. Only `absoluteUrl.test.ts` exists.
+- [ ] Remove "Test mode" copy from checkout once payments are real.
+- [ ] Legal pages (terms, privacy, returns) and cookie consent.
+- [ ] Production setup: env vars, `pnpm db:deploy` on release, backups, domain,
+      monitoring.
+
+### Manual checks
+
+- [ ] Click through in a visible browser: add to cart (guest), sign in and
+      check the cart merges, checkout with `4242 4242 4242 4242`, cancel an
+      order, write a review, then moderate it, edit a product and a discount in
+      /admin.
+- [ ] Dev DB has one leftover smoke-test order (`NS-XGLL3B`). `pnpm db:seed --reset`
+      wipes it.
