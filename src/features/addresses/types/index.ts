@@ -6,7 +6,7 @@ type SavedAddress = OrderAddress & {
   userId: string;
   /** Optional nickname, e.g. "Home" or "Work". */
   label: string;
-  /** Pre-selected at checkout. Each user has at most one. */
+  /** Pre-selected at checkout (`is_default_shipping`). Each user has at most one. */
   isDefault: boolean;
   createdAt: string;
 };

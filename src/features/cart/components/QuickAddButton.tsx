@@ -8,11 +8,15 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { addToCart, maxQuantityFor } from "@/features/cart/api/cart-store";
-import { useCartQuantity } from "@/features/cart/hooks/use-cart";
+import {
+  useCart,
+  useCartActions,
+  useCartQuantity,
+} from "@/features/cart/hooks/use-cart";
+import { maxQuantityFor } from "@/features/cart/utils/lines";
 import type { Product } from "@/features/products/types";
 import { hasVariants } from "@/features/products/utils/product";
-import { useHydrated } from "@/hooks/use-hydrated";
+import { errorMessage } from "@/lib/errorMessage";
 import { Settings02Icon, ShoppingBagAddIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
@@ -49,11 +53,12 @@ function ChooseOptionsButton({ product }: { product: Product }) {
 
 function AddOneButton({ product }: { product: Product }) {
   const router = useRouter();
-  const hydrated = useHydrated();
+  const { hydrated } = useCart();
+  const { addToCart, isPending } = useCartActions();
   const key = { productId: product.id };
   const inCart = useCartQuantity(key);
   const soldOut = product.stock <= 0;
-  const full = inCart >= maxQuantityFor(key);
+  const full = inCart >= maxQuantityFor(product, undefined);
   const label = soldOut
     ? "Sold out"
     : full
@@ -68,9 +73,20 @@ function AddOneButton({ product }: { product: Product }) {
             variant="outline"
             size="icon-sm"
             aria-label={label}
-            disabled={!hydrated || soldOut || full}
-            onClick={() => {
-              if (addToCart(key, 1) === 0) return;
+            disabled={!hydrated || isPending || soldOut || full}
+            onClick={async () => {
+              let added: number;
+              try {
+                added = await addToCart(key, 1);
+              } catch (error) {
+                toast.add({
+                  type: "error",
+                  title: "Couldn’t add to cart",
+                  description: errorMessage(error),
+                });
+                return;
+              }
+              if (added === 0) return;
               toast.add({
                 type: "success",
                 title: "Added to cart",

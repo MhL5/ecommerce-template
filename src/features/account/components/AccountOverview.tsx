@@ -32,17 +32,18 @@ import { toast } from "@/components/ui/toast";
 import { AccountOverviewSkeleton } from "@/features/account/components/AccountSkeleton";
 import { ChangePasswordDialog } from "@/features/account/components/ChangePasswordDialog";
 import { EditProfileDialog } from "@/features/account/components/EditProfileDialog";
-import { logout } from "@/features/auth/api/auth-store";
+import { useAuthActions } from "@/features/auth/hooks/use-auth-actions";
 import { useSession } from "@/features/auth/hooks/use-session";
 import type { PublicUser } from "@/features/auth/types";
 import { initials } from "@/features/auth/utils/initials";
 import { OrderStatusBadge } from "@/features/orders/components/OrderStatusBadge";
 import { useUserOrders } from "@/features/orders/hooks/use-orders";
+import type { Order } from "@/features/orders/types";
 import { formatDate, formatPrice, pluralize } from "@/lib/format";
 import type { Route } from "next";
 
-function Overview({ user }: { user: PublicUser }) {
-  const orders = useUserOrders(user);
+function Overview({ user, orders }: { user: PublicUser; orders: Order[] }) {
+  const { logout } = useAuthActions();
   const totalSpent = orders.reduce((sum, order) => sum + order.totals.total, 0);
   const itemsBought = orders.reduce(
     (sum, order) =>
@@ -76,7 +77,7 @@ function Overview({ user }: { user: PublicUser }) {
           </CardContent>
           <CardFooter className="mt-auto flex-wrap gap-2">
             <EditProfileDialog user={user} />
-            <ChangePasswordDialog user={user} />
+            <ChangePasswordDialog />
             {user.role === "admin" && (
               <Button
                 size="sm"
@@ -90,8 +91,8 @@ function Overview({ user }: { user: PublicUser }) {
             <Button
               size="sm"
               variant="ghost"
-              onClick={() => {
-                logout();
+              onClick={async () => {
+                await logout();
                 toast.add({ title: "Signed out" });
               }}
             >
@@ -193,9 +194,11 @@ function Overview({ user }: { user: PublicUser }) {
 
 function AccountOverview() {
   const { user } = useSession();
-  // AccountShell redirects signed-out visitors; show a skeleton meanwhile.
-  if (!user) return <AccountOverviewSkeleton />;
-  return <Overview user={user} />;
+  const { orders, hydrated } = useUserOrders();
+  // AccountShell redirects signed-out visitors; show a skeleton meanwhile,
+  // and until the orders have loaded.
+  if (!user || !hydrated) return <AccountOverviewSkeleton />;
+  return <Overview user={user} orders={orders} />;
 }
 
 export { AccountOverview };

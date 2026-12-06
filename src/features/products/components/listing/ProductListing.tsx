@@ -2,6 +2,10 @@ import { ListingHeader } from "@/features/products/components/listing/ListingHea
 import { ProductListingView } from "@/features/products/components/listing/ProductListingView";
 import { ProductQueryProvider } from "@/features/products/hooks/use-product-query";
 import {
+  getCategoryById,
+  getProductListing,
+} from "@/features/products/server/queries";
+import {
   type RawSearchParams,
   parseProductQuery,
 } from "@/features/products/utils/query";
@@ -12,17 +16,23 @@ type ProductListingProps = {
 
 /**
  * Reads the URL (a runtime API), so the page renders it inside Suspense.
- * Results are computed in the client view so admin catalogue edits apply;
- * on the server that view renders the base catalogue.
+ * Filtering, facets and paging run on the server over the cached catalogue.
  */
 async function ProductListing({ searchParams }: ProductListingProps) {
   const query = parseProductQuery(await searchParams);
+  const [onlyCategory] = query.categories;
+  const [{ result, options }, category] = await Promise.all([
+    getProductListing(query),
+    query.categories.length === 1 && onlyCategory
+      ? getCategoryById(onlyCategory)
+      : undefined,
+  ]);
 
   return (
     <>
-      <ListingHeader query={query} />
+      <ListingHeader query={query} category={category} />
       <ProductQueryProvider query={query}>
-        <ProductListingView />
+        <ProductListingView result={result} options={options} />
       </ProductQueryProvider>
     </>
   );

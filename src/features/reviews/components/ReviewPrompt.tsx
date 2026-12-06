@@ -6,7 +6,6 @@ import { Link } from "@/components/ui/link";
 import { useSession } from "@/features/auth/hooks/use-session";
 import type { PublicUser } from "@/features/auth/types";
 import { loginHref } from "@/features/auth/utils/redirect";
-import { useUserOrders } from "@/features/orders/hooks/use-orders";
 import type { Product } from "@/features/products/types";
 import { WriteReviewDialog } from "@/features/reviews/components/WriteReviewDialog";
 import { useOwnReview } from "@/features/reviews/hooks/use-reviews";
@@ -19,21 +18,23 @@ function SignedInPrompt({
   product: Product;
   user: PublicUser;
 }) {
-  const own = useOwnReview(product.id, user.id);
-  const orders = useUserOrders(user);
+  // Only mounted for a signed-in user, so the query always has a session.
+  const {
+    review: own,
+    isVerifiedPurchase,
+    hydrated,
+  } = useOwnReview(product.id);
   const [open, setOpen] = useState(false);
   // Bumped on every open so the form starts from the saved review.
   const [formKey, setFormKey] = useState(0);
-  const isVerifiedPurchase = orders.some(
-    (order) =>
-      order.status === "delivered" &&
-      order.items.some((item) => item.productId === product.id),
-  );
 
   function openForm() {
     setFormKey((key) => key + 1);
     setOpen(true);
   }
+
+  // Wait for the saved review so "Write" doesn't flash before "Edit".
+  if (!hydrated) return null;
 
   const dialog = (
     <WriteReviewDialog

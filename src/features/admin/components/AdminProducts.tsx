@@ -24,26 +24,21 @@ import {
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { AdminPageHeader } from "@/features/admin/components/AdminPageHeader";
-import {
-  AdminProductTable,
-  type ProductChange,
-} from "@/features/admin/components/AdminProductTable";
+import { AdminProductTable } from "@/features/admin/components/AdminProductTable";
 import { AdminSkeleton } from "@/features/admin/components/AdminSkeleton";
 import { AdminStats } from "@/features/admin/components/AdminStats";
 import { ProductFormSheet } from "@/features/admin/components/products/ProductFormSheet";
 import { ProductRowActions } from "@/features/admin/components/products/ProductRowActions";
-import { ResetCatalogButton } from "@/features/admin/components/products/ResetCatalogButton";
+import {
+  useAdminProducts,
+  useCategories,
+} from "@/features/admin/hooks/use-admin";
 import {
   type StockFilter,
   filterAdminProducts,
   getInventoryStats,
 } from "@/features/admin/utils/stats";
 import { useSession } from "@/features/auth/hooks/use-session";
-import { getCategories } from "@/features/products/api";
-import {
-  catalogStore,
-  useCatalog,
-} from "@/features/products/api/catalog-store";
 import type { Product } from "@/features/products/types";
 import { pluralize } from "@/lib/format";
 import { PlusSignIcon, Search01Icon } from "@hugeicons/core-free-icons";
@@ -58,18 +53,6 @@ const stockOptions: { value: StockFilter; label: string }[] = [
   { value: "out-of-stock", label: "Out" },
 ];
 
-const categories = getCategories();
-const categoryNames = Object.fromEntries(
-  categories.map((category) => [category.id, category.name]),
-);
-const categoryItems = [
-  { value: null, label: "All categories" },
-  ...categories.map((category) => ({
-    value: category.id as string | null,
-    label: category.name,
-  })),
-];
-
 type SheetState = {
   open: boolean;
   product: Product | null;
@@ -82,8 +65,18 @@ function AdminProducts() {
   const { isAdmin } = useSession();
   const router = useRouter();
   const editParam = useSearchParams().get("edit");
-  const products = useCatalog();
-  const overrides = catalogStore.useStore();
+  const { products, hydrated } = useAdminProducts();
+  const categories = useCategories();
+  const categoryNames = Object.fromEntries(
+    categories.map((category) => [category.id, category.name]),
+  );
+  const categoryItems = [
+    { value: null, label: "All categories" },
+    ...categories.map((category) => ({
+      value: category.id as string | null,
+      label: category.name,
+    })),
+  ];
 
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -96,25 +89,17 @@ function AdminProducts() {
   const [handledParam, setHandledParam] = useState<string | null>(null);
 
   // Open the editor for `?edit=` once the catalogue (and session) is ready.
-  if (isAdmin && editParam && editParam !== handledParam) {
+  if (isAdmin && hydrated && editParam && editParam !== handledParam) {
     const target = products.find((product) => product.id === editParam);
     setHandledParam(editParam);
     if (target) setSheet({ open: true, product: target, key: sheet.key + 1 });
   }
 
   // AdminShell handles redirects and access; wait for a confirmed admin.
-  if (!isAdmin) return <AdminSkeleton />;
+  if (!isAdmin || !hydrated) return <AdminSkeleton />;
 
   const visible = filterAdminProducts(products, { search, categoryId, stock });
   const filtered = search !== "" || categoryId !== null || stock !== "all";
-  const changes: Record<string, ProductChange> = {
-    ...Object.fromEntries(
-      Object.keys(overrides.updated).map((id) => [id, "edited" as const]),
-    ),
-    ...Object.fromEntries(
-      overrides.created.map((product) => [product.id, "new" as const]),
-    ),
-  };
 
   function openSheet(product: Product | null) {
     setSheet((current) => ({ open: true, product, key: current.key + 1 }));
@@ -138,17 +123,14 @@ function AdminProducts() {
         title="Products"
         description="Add, edit and remove products. Changes show up in the shop straight away."
         actions={
-          <>
-            <ResetCatalogButton />
-            <Button onClick={() => openSheet(null)}>
-              <HugeiconsIcon
-                icon={PlusSignIcon}
-                strokeWidth={2}
-                data-icon="inline-start"
-              />
-              Add product
-            </Button>
-          </>
+          <Button onClick={() => openSheet(null)}>
+            <HugeiconsIcon
+              icon={PlusSignIcon}
+              strokeWidth={2}
+              data-icon="inline-start"
+            />
+            Add product
+          </Button>
         }
       />
 
@@ -236,7 +218,6 @@ function AdminProducts() {
             <AdminProductTable
               products={visible}
               categoryNames={categoryNames}
-              changes={changes}
               renderActions={(product) => (
                 <ProductRowActions product={product} onEdit={openSheet} />
               )}

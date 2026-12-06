@@ -1,11 +1,17 @@
 import { router } from "@/lib/orpc/router";
 import { RateLimitHandlerPlugin } from "@orpc/ratelimit";
-import { onError } from "@orpc/server";
+import { ORPCError, onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 
 const handler = new RPCHandler(router, {
-  // eslint-disable-next-line no-console
-  interceptors: [onError((error) => console.error(error))],
+  interceptors: [
+    onError((error) => {
+      // Errors a procedure throws on purpose (401, 404, …) are API responses, not failures.
+      if (error instanceof ORPCError && error.defined) return;
+      // eslint-disable-next-line no-console
+      console.error(error);
+    }),
+  ],
   plugins: [new RateLimitHandlerPlugin()],
 });
 

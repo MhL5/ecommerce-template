@@ -28,7 +28,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { adminNav, getActiveNavItem } from "@/features/admin/config";
-import { logout } from "@/features/auth/api/auth-store";
+import { useAuthActions } from "@/features/auth/hooks/use-auth-actions";
 import type { PublicUser } from "@/features/auth/types";
 import { initials } from "@/features/auth/utils/initials";
 import { SITE_NAME } from "@/features/layout/config";
@@ -46,6 +46,7 @@ function AdminSidebar({ user }: { user: PublicUser | null }) {
   const pathname = usePathname();
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();
+  const { logout } = useAuthActions();
   const active = getActiveNavItem(pathname);
 
   // On phones the sidebar is a sheet; close it after picking a page.
@@ -157,10 +158,11 @@ function AdminSidebar({ user }: { user: PublicUser | null }) {
                   <DropdownMenuSeparator />
                   <DropdownMenuGroup>
                     <DropdownMenuItem
-                      onClick={() => {
-                        logout();
-                        toast.add({ title: "Signed out" });
+                      onClick={async () => {
+                        // Leave first so the admin pages don't flash "sign in".
                         router.push("/");
+                        await logout();
+                        toast.add({ title: "Signed out" });
                       }}
                     >
                       <HugeiconsIcon icon={Logout03Icon} strokeWidth={2} />

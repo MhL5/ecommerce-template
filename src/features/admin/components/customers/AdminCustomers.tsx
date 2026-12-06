@@ -33,8 +33,8 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { AdminPageHeader } from "@/features/admin/components/AdminPageHeader";
 import { AdminSkeleton } from "@/features/admin/components/AdminSkeleton";
+import { useAllUsers } from "@/features/admin/hooks/use-admin";
 import { buildCustomerRows } from "@/features/admin/utils/customers";
-import { useAllUsers } from "@/features/auth/api/auth-store";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { initials } from "@/features/auth/utils/initials";
 import { useAllOrders } from "@/features/orders/hooks/use-orders";
@@ -58,10 +58,12 @@ function StatCard({ label, value }: { label: string; value: string }) {
 }
 
 function Customers() {
-  const users = useAllUsers();
-  const { orders } = useAllOrders();
+  const { users, hydrated: usersHydrated } = useAllUsers();
+  const { orders, hydrated: ordersHydrated } = useAllOrders();
   const [kind, setKind] = useState<KindFilter>("all");
   const [search, setSearch] = useState("");
+
+  if (!usersHydrated || !ordersHydrated) return <AdminSkeleton />;
 
   const rows = buildCustomerRows(users, orders);
   const terms = search.toLowerCase().split(/\s+/).filter(Boolean);
@@ -81,7 +83,7 @@ function Customers() {
     <>
       <AdminPageHeader
         title="Customers"
-        description="Registered accounts (including ones created on /register in this browser) and guest shoppers."
+        description="Registered accounts and guest shoppers."
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

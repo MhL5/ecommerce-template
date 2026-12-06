@@ -28,15 +28,15 @@ import { toast } from "@/components/ui/toast";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { AdminPageHeader } from "@/features/admin/components/AdminPageHeader";
 import { AdminSkeleton } from "@/features/admin/components/AdminSkeleton";
+import { useAdminProducts } from "@/features/admin/hooks/use-admin";
+import { toastError } from "@/features/admin/utils/errors";
 import { useSession } from "@/features/auth/hooks/use-session";
-import { useCatalog } from "@/features/products/api/catalog-store";
 import { ProductRating } from "@/features/products/components/ProductRating";
 import type { Product } from "@/features/products/types";
 import {
-  deleteReview,
-  setReviewStatus,
-  useCustomerReviews,
-} from "@/features/reviews/api/review-store";
+  useAdminReviews,
+  useReviewModeration,
+} from "@/features/reviews/hooks/use-reviews";
 import type { CustomerReview, ReviewStatus } from "@/features/reviews/types";
 import { formatDate, pluralize } from "@/lib/format";
 import {
@@ -63,6 +63,22 @@ const statusBadges = {
 
 function DeleteReviewButton({ review }: { review: CustomerReview }) {
   const [open, setOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const { deleteReview } = useReviewModeration();
+
+  async function remove() {
+    setDeleting(true);
+    try {
+      await deleteReview(review.id);
+      setOpen(false);
+      toast.add({ title: "Review deleted" });
+    } catch (error) {
+      toastError("Couldn’t delete the review", error);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger
@@ -84,11 +100,8 @@ function DeleteReviewButton({ review }: { review: CustomerReview }) {
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
-            onClick={() => {
-              deleteReview(review.id);
-              setOpen(false);
-              toast.add({ title: "Review deleted" });
-            }}
+            disabled={deleting}
+            onClick={() => void remove()}
           >
             Delete review
           </AlertDialogAction>
@@ -106,13 +119,22 @@ function ReviewRow({
   product: Product | undefined;
 }) {
   const badge = statusBadges[review.status];
+  const { setReviewStatus } = useReviewModeration();
+  const [pending, setPending] = useState(false);
 
-  function moderate(status: ReviewStatus) {
-    setReviewStatus(review.id, status);
-    toast.add({
-      title: status === "published" ? "Review published" : "Review rejected",
-      description: review.title,
-    });
+  async function moderate(status: ReviewStatus) {
+    setPending(true);
+    try {
+      await setReviewStatus(review.id, status);
+      toast.add({
+        title: status === "published" ? "Review published" : "Review rejected",
+        description: review.title,
+      });
+    } catch (error) {
+      toastError("Couldn’t update the review", error);
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
@@ -163,7 +185,11 @@ function ReviewRow({
 
       <div className="flex flex-wrap gap-2 lg:w-48 lg:shrink-0 lg:justify-end">
         {review.status !== "published" && (
-          <Button size="sm" onClick={() => moderate("published")}>
+          <Button
+            size="sm"
+            disabled={pending}
+            onClick={() => void moderate("published")}
+          >
             Publish
           </Button>
         )}
@@ -171,7 +197,8 @@ function ReviewRow({
           <Button
             size="sm"
             variant="outline"
-            onClick={() => moderate("rejected")}
+            disabled={pending}
+            onClick={() => void moderate("rejected")}
           >
             {review.status === "published" ? "Unpublish" : "Reject"}
           </Button>
@@ -184,11 +211,17 @@ function ReviewRow({
 
 function AdminReviews() {
   const { isAdmin } = useSession();
-  const reviews = useCustomerReviews();
-  const catalog = useCatalog();
+  const { reviews, hydrated: reviewsHydrated } = useAdminReviews();
+  const { products, hydrated: productsHydrated } = useAdminProducts();
   const [filter, setFilter] = useState<StatusFilter>("pending");
 
-  if (!isAdmin) return <AdminSkeleton />;
+  if (!isAdmin || !reviewsHydrated || !productsHydrated)
+    return <AdminSkeleton />;
+
+  // Archived products aren't in the admin list; their reviews say "Deleted product".
+  const productsById = new Map(
+    products.map((product) => [product.id, product]),
+  );
 
   const counts = {
     all: reviews.length,
@@ -206,7 +239,7 @@ function AdminReviews() {
     <>
       <AdminPageHeader
         title="Reviews"
-        description="Reviews written by shoppers wait here until you publish them. Catalogue reviews from the original data are always shown."
+        description="Reviews written by shoppers wait here until you publish them. Imported catalogue reviews are always shown."
       />
 
       <Card className="gap-0 pb-0">
@@ -264,9 +297,7 @@ function AdminReviews() {
                 {index > 0 && <Separator />}
                 <ReviewRow
                   review={review}
-                  product={catalog.find(
-                    (product) => product.id === review.productId,
-                  )}
+                  product={productsById.get(review.productId)}
                 />
               </Fragment>
             ))

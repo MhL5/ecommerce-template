@@ -11,9 +11,10 @@ import {
 } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Spinner } from "@/components/ui/spinner";
 import { TextField } from "@/components/ui/text-field";
 import { toast } from "@/components/ui/toast";
-import { saveAddress } from "@/features/addresses/api/address-store";
+import { useAddressActions } from "@/features/addresses/hooks/use-addresses";
 import type { SavedAddress } from "@/features/addresses/types";
 import {
   type AddressErrors,
@@ -23,7 +24,6 @@ import { AddressFields } from "@/features/checkout/components/AddressFields";
 import { useState } from "react";
 
 type AddressFormDialogProps = {
-  userId: string;
   /** Edits this address; adds a new one when missing. */
   address?: SavedAddress;
   open: boolean;
@@ -40,15 +40,18 @@ function formValues(form: HTMLFormElement) {
 }
 
 function AddressFormDialog({
-  userId,
   address,
   open,
   onOpenChange,
 }: AddressFormDialogProps) {
   const [errors, setErrors] = useState<AddressErrors>({});
   const [submitted, setSubmitted] = useState(false);
+  const [pending, setPending] = useState(false);
+  const { saveAddress } = useAddressActions();
 
   function handleOpenChange(next: boolean) {
+    // Stay open until the save settles.
+    if (pending) return;
     onOpenChange(next);
     if (next) {
       setErrors({});
@@ -56,7 +59,7 @@ function AddressFormDialog({
     }
   }
 
-  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitted(true);
     const form = event.currentTarget;
@@ -68,7 +71,22 @@ function AddressFormDialog({
       });
       return;
     }
-    saveAddress(userId, result.data, address?.id);
+    setPending(true);
+    try {
+      await saveAddress(result.data, address?.id);
+    } catch (error) {
+      toast.add({
+        type: "error",
+        title: "Couldn’t save the address",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Please try again in a moment.",
+      });
+      return;
+    } finally {
+      setPending(false);
+    }
     onOpenChange(false);
     toast.add({
       type: "success",
@@ -122,8 +140,9 @@ function AddressFormDialog({
             </FieldGroup>
           </ScrollArea>
           <DialogFooter>
-            <Button type="submit">
-              {address ? "Save changes" : "Save address"}
+            <Button type="submit" disabled={pending}>
+              {pending && <Spinner data-icon="inline-start" />}
+              {pending ? "Saving…" : address ? "Save changes" : "Save address"}
             </Button>
           </DialogFooter>
         </form>

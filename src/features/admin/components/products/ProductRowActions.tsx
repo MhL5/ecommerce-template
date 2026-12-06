@@ -21,10 +21,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Link } from "@/components/ui/link";
 import { toast } from "@/components/ui/toast";
-import {
-  deleteProduct,
-  updateProduct,
-} from "@/features/products/api/catalog-store";
+import { useProductActions } from "@/features/admin/hooks/use-admin";
+import { toastError } from "@/features/admin/utils/errors";
 import type { Product } from "@/features/products/types";
 import {
   Delete02Icon,
@@ -44,6 +42,29 @@ function ProductRowActions({
   onEdit: (product: Product) => void;
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const { updateProduct, deleteProduct, isPending } = useProductActions();
+
+  async function toggleFeatured() {
+    try {
+      await updateProduct({ id: product.id, featured: !product.featured });
+      toast.add({
+        title: product.featured ? "Unfeatured" : "Featured",
+        description: product.name,
+      });
+    } catch (error) {
+      toastError("Couldn’t update the product", error);
+    }
+  }
+
+  async function remove() {
+    try {
+      await deleteProduct(product.id);
+      setConfirmDelete(false);
+      toast.add({ title: "Product deleted", description: product.name });
+    } catch (error) {
+      toastError("Couldn’t delete the product", error);
+    }
+  }
 
   return (
     <>
@@ -72,13 +93,8 @@ function ProductRowActions({
               View in shop
             </DropdownMenuItem>
             <DropdownMenuItem
-              onClick={() => {
-                updateProduct(product.id, { featured: !product.featured });
-                toast.add({
-                  title: product.featured ? "Unfeatured" : "Featured",
-                  description: product.name,
-                });
-              }}
+              disabled={isPending}
+              onClick={() => void toggleFeatured()}
             >
               <HugeiconsIcon icon={StarIcon} strokeWidth={2} />
               {product.featured ? "Remove from featured" : "Mark as featured"}
@@ -103,22 +119,15 @@ function ProductRowActions({
             <AlertDialogTitle>Delete {product.name}?</AlertDialogTitle>
             <AlertDialogDescription>
               It disappears from the shop, carts and wishlists. Past orders keep
-              their copy. You can bring every deleted product back with “Reset
-              catalog”.
+              their copy.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
-              onClick={() => {
-                deleteProduct(product.id);
-                setConfirmDelete(false);
-                toast.add({
-                  title: "Product deleted",
-                  description: product.name,
-                });
-              }}
+              disabled={isPending}
+              onClick={() => void remove()}
             >
               Delete product
             </AlertDialogAction>

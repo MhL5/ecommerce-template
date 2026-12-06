@@ -35,8 +35,9 @@ function filterAdminProducts(
   return products.filter((product) => {
     if (categoryId && product.categoryId !== categoryId) return false;
     if (stock !== "all" && getStockStatus(product) !== stock) return false;
+    const skus = product.variants?.map((variant) => variant.sku).join(" ");
     const haystack =
-      `${product.name} ${product.brand} ${product.id} ${product.slug}`.toLowerCase();
+      `${product.name} ${product.brand} ${product.id} ${product.slug} ${skus ?? ""}`.toLowerCase();
     return terms.every((term) => haystack.includes(term));
   });
 }

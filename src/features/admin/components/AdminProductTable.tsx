@@ -15,18 +15,13 @@ import { isOnSale } from "@/features/products/utils/product";
 import { formatPrice } from "@/lib/format";
 import type { ReactNode } from "react";
 
-type ProductChange = "new" | "edited";
-
 function AdminProductTable({
   products,
   categoryNames,
-  changes = {},
   renderActions,
 }: {
   products: Product[];
   categoryNames: Record<string, string>;
-  /** Marks products added or edited in the admin. */
-  changes?: Record<string, ProductChange>;
   renderActions?: (product: Product) => ReactNode;
 }) {
   return (
@@ -61,22 +56,14 @@ function AdminProductTable({
                   />
                 </span>
                 <span className="flex min-w-0 flex-col">
-                  <span className="flex items-center gap-2">
-                    <Link
-                      href={`/products/${product.slug}`}
-                      className="truncate rounded-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-                    >
-                      {product.name}
-                    </Link>
-                    {changes[product.id] === "new" && (
-                      <Badge variant="secondary">New</Badge>
-                    )}
-                    {changes[product.id] === "edited" && (
-                      <Badge variant="outline">Edited</Badge>
-                    )}
-                  </span>
+                  <Link
+                    href={`/products/${product.slug}`}
+                    className="truncate rounded-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    {product.name}
+                  </Link>
                   <span className="truncate text-xs text-muted-foreground">
-                    {product.brand} · NS-{product.id.toUpperCase()}
+                    {product.brand} · {product.slug}
                   </span>
                 </span>
               </div>
@@ -140,4 +127,4 @@ function AdminProductTable({
   );
 }
 
-export { AdminProductTable, type ProductChange };
+export { AdminProductTable };

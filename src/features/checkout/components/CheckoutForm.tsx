@@ -17,22 +17,23 @@ import {
 } from "@/components/ui/empty";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
-import { saveAddress } from "@/features/addresses/api/address-store";
+import { toast } from "@/components/ui/toast";
 import {
   NEW_ADDRESS,
   SavedAddressPicker,
 } from "@/features/addresses/components/SavedAddressPicker";
-import { useAddresses } from "@/features/addresses/hooks/use-addresses";
+import {
+  useAddressActions,
+  useAddresses,
+} from "@/features/addresses/hooks/use-addresses";
 import { useSession } from "@/features/auth/hooks/use-session";
-import { clearCart } from "@/features/cart/api/cart-store";
 import { CartViewSkeleton } from "@/features/cart/components/CartViewSkeleton";
 import { EmptyCart } from "@/features/cart/components/EmptyCart";
 import { useCart } from "@/features/cart/hooks/use-cart";
 import {
   type Discount,
-  FREE_SHIPPING_THRESHOLD,
-  type ShippingMethodId,
   computeTotals,
+  getFreeShippingThreshold,
 } from "@/features/cart/utils/totals";
 import {
   AddressFields,
@@ -42,11 +43,16 @@ import { CheckoutSummary } from "@/features/checkout/components/CheckoutSummary"
 import { PaymentFields } from "@/features/checkout/components/PaymentFields";
 import { ShippingMethodField } from "@/features/checkout/components/ShippingMethodField";
 import {
+  usePlaceOrder,
+  useShippingMethods,
+} from "@/features/checkout/hooks/use-checkout";
+import {
   type CheckoutErrors,
   type CheckoutValues,
+  toPlaceOrderInput,
   validateCheckout,
 } from "@/features/checkout/utils/schema";
-import { createOrder } from "@/features/orders/api/order-store";
+import { errorMessage } from "@/lib/errorMessage";
 import { formatPrice } from "@/lib/format";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
@@ -80,19 +86,22 @@ function CheckoutForm() {
   const { user } = useSession();
   const [errors, setErrors] = useState<CheckoutErrors>({});
   const [submitted, setSubmitted] = useState(false);
-  const [shippingMethod, setShippingMethod] =
-    useState<ShippingMethodId>("standard");
+  const { methods, hydrated: methodsLoaded } = useShippingMethods();
+  // `null` until the shopper picks, which means "the first method".
+  const [pickedMethod, setPickedMethod] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const [placing, setPlacing] = useState(false);
+  const placeOrderMutation = usePlaceOrder();
+  const placing = placeOrderMutation.isPending;
   const [discount, setDiscount] = useState<Discount | null>(null);
   const [placedOrderId, setPlacedOrderId] = useState<string | null>(null);
-  const { addresses } = useAddresses(user?.id);
+  const { addresses } = useAddresses(!!user);
+  const { saveAddress } = useAddressActions();
   // `null` until the shopper picks, which means "their default address".
   const [pickedAddressId, setPickedAddressId] = useState<string | null>(null);
   const [saveNewAddress, setSaveNewAddress] = useState(true);
   const router = useRouter();
 
-  if (!hydrated) return <CartViewSkeleton />;
+  if (!hydrated || !methodsLoaded) return <CartViewSkeleton />;
   // The cart empties right after an order is placed; don’t flash "empty".
   if (placedOrderId) return <PlacingOrder />;
   if (items.length === 0) return <EmptyCart />;
@@ -100,7 +109,14 @@ function CheckoutForm() {
   // A code can stop qualifying when the cart changes (e.g. SAVE20's minimum).
   const activeDiscount =
     discount && subtotal >= (discount.minSubtotal ?? 0) ? discount : null;
-  const totals = computeTotals(subtotal, shippingMethod, activeDiscount);
+  const shippingMethod =
+    methods.find((method) => method.code === pickedMethod) ?? methods[0];
+  const totals = computeTotals(
+    subtotal,
+    shippingMethod ?? null,
+    activeDiscount,
+  );
+  const freeShippingThreshold = getFreeShippingThreshold(methods);
   const [firstName = "", ...rest] = (user?.name ?? "").split(" ");
   const addressId = pickedAddressId ?? addresses[0]?.id ?? NEW_ADDRESS;
   const savedAddress = addresses.find((entry) => entry.id === addressId);
@@ -135,10 +151,6 @@ function CheckoutForm() {
   }
 
   async function placeOrder(values: CheckoutValues) {
-    setPlacing(true);
-    // Pretend to talk to a payment provider.
-    await new Promise((resolve) => setTimeout(resolve, 900));
-
     const shippingAddress = {
       firstName: values.firstName,
       lastName: values.lastName,
@@ -150,23 +162,28 @@ function CheckoutForm() {
       country: values.country,
       phone: values.phone,
     };
-    if (user && canSaveAddress && saveNewAddress) {
-      saveAddress(user.id, { ...shippingAddress, label: "" });
+
+    let orderId: string;
+    try {
+      const order = await placeOrderMutation.mutateAsync(
+        toPlaceOrderInput(values, activeDiscount?.code),
+      );
+      orderId = order.id;
+    } catch (error) {
+      toast.add({
+        type: "error",
+        title: "Your order wasn’t placed",
+        description: errorMessage(error),
+      });
+      return;
     }
 
-    const order = createOrder({
-      items,
-      email: values.email,
-      userId: user?.id ?? null,
-      shippingMethod: values.shippingMethod,
-      cardNumber: values.cardNumber,
-      discount: activeDiscount,
-      shippingAddress,
-    });
-
-    setPlacedOrderId(order.id);
-    clearCart();
-    router.replace(`/checkout/success?order=${order.id}` as Route);
+    if (user && canSaveAddress && saveNewAddress) {
+      // The order is placed either way; a failed save isn't worth blocking on.
+      saveAddress({ ...shippingAddress, label: "" }).catch(() => {});
+    }
+    setPlacedOrderId(orderId);
+    router.replace(`/checkout/success?order=${orderId}` as Route);
   }
 
   return (
@@ -230,15 +247,18 @@ function CheckoutForm() {
         <Card>
           <CardHeader>
             <CardTitle>Delivery</CardTitle>
-            <CardDescription>
-              Standard shipping is free on orders over{" "}
-              {formatPrice(FREE_SHIPPING_THRESHOLD)}.
-            </CardDescription>
+            {freeShippingThreshold !== null && (
+              <CardDescription>
+                Standard shipping is free on orders over{" "}
+                {formatPrice(freeShippingThreshold)}.
+              </CardDescription>
+            )}
           </CardHeader>
           <CardContent>
             <ShippingMethodField
-              value={shippingMethod}
-              onChange={setShippingMethod}
+              methods={methods}
+              value={shippingMethod?.code ?? ""}
+              onChange={setPickedMethod}
               subtotal={subtotal}
             />
           </CardContent>
@@ -247,7 +267,8 @@ function CheckoutForm() {
           <CardHeader>
             <CardTitle>Payment</CardTitle>
             <CardDescription>
-              Card details are checked locally and never stored.
+              Test checkout: card details stay in your browser; only the brand
+              and last four digits are sent.
             </CardDescription>
           </CardHeader>
           <CardContent>

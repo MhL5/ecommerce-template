@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Link } from "@/components/ui/link";
 import { toast } from "@/components/ui/toast";
-import { logout } from "@/features/auth/api/auth-store";
+import { useAuthActions } from "@/features/auth/hooks/use-auth-actions";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { initials } from "@/features/auth/utils/initials";
 import {
@@ -30,6 +30,7 @@ import { useRouter } from "next/navigation";
 /** Sign-in link when signed out; account dropdown when signed in. */
 function UserMenu() {
   const { user, hydrated, isAdmin } = useSession();
+  const { logout } = useAuthActions();
   const router = useRouter();
 
   if (!hydrated || !user) {
@@ -97,8 +98,8 @@ function UserMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem
-            onClick={() => {
-              logout();
+            onClick={async () => {
+              await logout();
               toast.add({ title: "Signed out", description: "See you soon." });
               router.push("/");
             }}

@@ -1,16 +1,13 @@
-type CategoryId =
-  | "electronics"
-  | "clothing"
-  | "home-kitchen"
-  | "sports-outdoors"
-  | "beauty"
-  | "accessories";
+/** A category's slug, e.g. "electronics". */
+type CategoryId = string;
 
 type Category = {
   id: CategoryId;
   name: string;
   description: string;
   image: string;
+  /** Active products in the category. */
+  productCount: number;
 };
 
 type ProductSpec = {
@@ -39,6 +36,7 @@ type ProductVariant = {
   stock: number;
 };
 
+/** A product as the shop shows it, built from the catalogue tables. */
 type Product = {
   id: string;
   slug: string;
@@ -48,10 +46,12 @@ type Product = {
   description: string;
   highlights: string[];
   specs: ProductSpec[];
-  /** Price in integer cents. */
+  /** Price in integer cents (the default variant's). */
   price: number;
   /** Original price in cents when the product is on sale. */
   compareAtPrice?: number;
+  /** The default variant's SKU. */
+  sku?: string;
   rating: number;
   reviewCount: number;
   /** Units in stock; for products with variants, the sum of their stock. */

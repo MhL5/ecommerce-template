@@ -1,7 +1,4 @@
-"use client";
-
 import { QuickAddButton } from "@/features/cart/components/QuickAddButton";
-import { useCatalog } from "@/features/products/api/catalog-store";
 import { ProductCard } from "@/features/products/components/ProductCard";
 import type { Product } from "@/features/products/types";
 import { WishlistButton } from "@/features/wishlist/components/WishlistButton";
@@ -14,22 +11,12 @@ type ProductGridProps = {
   className?: string;
 };
 
-/**
- * Renders the given products with any admin edits applied (and admin-deleted
- * ones dropped). On the server this is just the base data.
- */
+/** Product cards with quick-add and wishlist actions. */
 function ProductGrid({
   products,
   priorityCount = 0,
   className,
 }: ProductGridProps) {
-  const catalog = useCatalog();
-  const byId = new Map(catalog.map((product) => [product.id, product]));
-  const live = products.flatMap((product) => {
-    const current = byId.get(product.id);
-    return current ? [current] : [];
-  });
-
   return (
     <ul
       className={cn(
@@ -37,7 +24,7 @@ function ProductGrid({
         className,
       )}
     >
-      {live.map((product, index) => (
+      {products.map((product, index) => (
         <li key={product.id} className="flex">
           <ProductCard
             product={product}

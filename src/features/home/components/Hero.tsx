@@ -3,14 +3,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
 import { PageContainer } from "@/features/layout/components/PageContainer";
-import { getFeaturedProducts } from "@/features/products/api";
+import { getFeaturedProducts } from "@/features/products/server/queries";
 import { productsHref } from "@/features/products/utils/query";
 import { cn } from "@/lib/utils";
 import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-function Hero() {
-  const showcase = getFeaturedProducts(4);
+async function Hero() {
+  const showcase = await getFeaturedProducts(4);
 
   return (
     <section className="border-b bg-muted/40">

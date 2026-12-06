@@ -1,5 +1,6 @@
 import { clientEnv } from "@/env/clientEnv";
 import { SITE_NAME, SITE_TAGLINE } from "@/features/layout/config";
+import "@/lib/orpc/orpc.server";
 import { cn } from "@/lib/utils";
 import Providers from "@/providers";
 import "@/styles/globals.css";
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
     template: `%s · ${SITE_NAME}`,
   },
   description:
-    "A demo ecommerce storefront with mock products, cart, checkout and accounts.",
+    "A demo ecommerce storefront with a real catalogue, cart, checkout and accounts.",
 };
 
 /**

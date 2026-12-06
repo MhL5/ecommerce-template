@@ -1,5 +1,8 @@
-import type { ShippingMethodId } from "@/features/cart/utils/totals";
-
+/**
+ * Statuses the shop uses: placed orders start `processing`. (The database
+ * also knows `pending` and `refunded`; the API reports those as
+ * `processing` and `cancelled`.)
+ */
 type OrderStatus = "processing" | "shipped" | "delivered" | "cancelled";
 
 /** A status change after the order was placed (`order_status_event`). */
@@ -7,8 +10,8 @@ type OrderStatusEvent = { status: OrderStatus; at: string };
 
 /** Snapshot of a product at purchase time, so old orders stay accurate. */
 type OrderItem = {
-  productId: string;
-  /** Set for products with options. */
+  /** `null` once the product is deleted. */
+  productId: string | null;
   variantId?: string;
   /** e.g. "Black / M". */
   variantTitle?: string;
@@ -44,7 +47,8 @@ type Order = {
   email: string;
   items: OrderItem[];
   shippingAddress: OrderAddress;
-  shippingMethod: ShippingMethodId;
+  /** Name of the shipping method at checkout, e.g. "Express". */
+  shippingMethod: string;
   totals: {
     subtotal: number;
     /** Cents off from a discount code (0 when none was used). */
@@ -56,8 +60,8 @@ type Order = {
   /** Code applied at checkout, e.g. `WELCOME10`. */
   discountCode?: string;
   payment: { brand: string; last4: string };
-  /** Status changes made in this browser, oldest first. */
-  statusHistory?: OrderStatusEvent[];
+  /** Status changes after the order was placed, oldest first. */
+  statusHistory: OrderStatusEvent[];
 };
 
 export type { Order, OrderAddress, OrderItem, OrderStatus, OrderStatusEvent };

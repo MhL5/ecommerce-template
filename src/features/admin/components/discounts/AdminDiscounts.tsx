@@ -9,7 +9,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,21 +41,17 @@ import { toast } from "@/components/ui/toast";
 import { AdminPageHeader } from "@/features/admin/components/AdminPageHeader";
 import { AdminSkeleton } from "@/features/admin/components/AdminSkeleton";
 import { DiscountFormSheet } from "@/features/admin/components/discounts/DiscountFormSheet";
+import { toastError } from "@/features/admin/utils/errors";
 import { useSession } from "@/features/auth/hooks/use-session";
 import {
-  deleteDiscountCode,
-  resetDiscountCodes,
-  setDiscountActive,
+  useDiscountActions,
   useDiscountCodes,
-  useDiscountCodesModified,
-} from "@/features/checkout/api/discount-store";
+} from "@/features/checkout/hooks/use-checkout";
 import type { DiscountCode, DiscountStatus } from "@/features/checkout/types";
 import {
-  countDiscountUses,
   describeDiscountValue,
   getDiscountStatus,
 } from "@/features/checkout/utils/discounts";
-import { useAllOrders } from "@/features/orders/hooks/use-orders";
 import { formatDate, formatPrice, pluralize } from "@/lib/format";
 import {
   Add01Icon,
@@ -97,6 +92,21 @@ function DiscountRowActions({
   onEdit: () => void;
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const { deleteDiscountCode } = useDiscountActions();
+
+  async function remove() {
+    setDeleting(true);
+    try {
+      await deleteDiscountCode(discount.id);
+      setConfirmDelete(false);
+      toast.add({ title: "Discount deleted", description: discount.code });
+    } catch (error) {
+      toastError("Couldn’t delete the code", error);
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   return (
     <>
@@ -145,14 +155,8 @@ function DiscountRowActions({
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
-              onClick={() => {
-                deleteDiscountCode(discount.id);
-                setConfirmDelete(false);
-                toast.add({
-                  title: "Discount deleted",
-                  description: discount.code,
-                });
-              }}
+              disabled={deleting}
+              onClick={() => void remove()}
             >
               Delete code
             </AlertDialogAction>
@@ -163,58 +167,33 @@ function DiscountRowActions({
   );
 }
 
-function ResetDiscountsButton() {
-  const modified = useDiscountCodesModified();
-  const [open, setOpen] = useState(false);
-
-  if (!modified) return null;
-
-  return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger render={<Button variant="outline" />}>
-        Reset codes
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Reset discount codes?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Removes codes you added and undoes every edit, bringing back the
-            original WELCOME10, FREESHIP and SAVE20.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            onClick={() => {
-              resetDiscountCodes();
-              setOpen(false);
-              toast.add({ title: "Discount codes reset" });
-            }}
-          >
-            Reset codes
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-}
-
 /** Rendered only after the admin check, so reading the clock is safe. */
 function DiscountsPanel() {
-  const codes = useDiscountCodes();
-  const { orders } = useAllOrders();
+  const { codes, hydrated } = useDiscountCodes();
+  const { setDiscountActive } = useDiscountActions();
   const [now] = useState(() => Date.now());
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<DiscountCode | null>(null);
   // Bumped on every open so the form starts fresh each time.
   const [formKey, setFormKey] = useState(0);
 
-  const uses = countDiscountUses(orders);
+  if (!hydrated) return <AdminSkeleton />;
+
   const activeCount = codes.filter(
-    (code) =>
-      getDiscountStatus(code, uses.get(code.code) ?? 0, now) === "active",
+    (code) => getDiscountStatus(code, code.usedCount, now) === "active",
   ).length;
+
+  async function toggleActive(code: DiscountCode, isActive: boolean) {
+    try {
+      await setDiscountActive(code.id, isActive);
+      toast.add({
+        title: isActive ? "Code switched on" : "Code switched off",
+        description: code.code,
+      });
+    } catch (error) {
+      toastError("Couldn’t update the code", error);
+    }
+  }
 
   function openForm(code: DiscountCode | null) {
     setEditing(code);
@@ -228,17 +207,14 @@ function DiscountsPanel() {
         title="Discounts"
         description="Promo codes shoppers can enter at checkout."
         actions={
-          <>
-            <ResetDiscountsButton />
-            <Button onClick={() => openForm(null)}>
-              <HugeiconsIcon
-                icon={Add01Icon}
-                strokeWidth={2}
-                data-icon="inline-start"
-              />
-              Add discount
-            </Button>
-          </>
+          <Button onClick={() => openForm(null)}>
+            <HugeiconsIcon
+              icon={Add01Icon}
+              strokeWidth={2}
+              data-icon="inline-start"
+            />
+            Add discount
+          </Button>
         }
       />
 
@@ -284,7 +260,7 @@ function DiscountsPanel() {
               </TableHeader>
               <TableBody>
                 {codes.map((code) => {
-                  const used = uses.get(code.code) ?? 0;
+                  const used = code.usedCount;
                   const status =
                     statusBadges[getDiscountStatus(code, used, now)];
                   return (
@@ -329,15 +305,9 @@ function DiscountsPanel() {
                           size="sm"
                           checked={code.isActive}
                           aria-label={`${code.code} active`}
-                          onCheckedChange={(checked) => {
-                            setDiscountActive(code.id, checked);
-                            toast.add({
-                              title: checked
-                                ? "Code switched on"
-                                : "Code switched off",
-                              description: code.code,
-                            });
-                          }}
+                          onCheckedChange={(checked) =>
+                            void toggleActive(code, checked)
+                          }
                         />
                       </TableCell>
                       <TableCell className="pe-6 text-end">

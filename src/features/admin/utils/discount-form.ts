@@ -1,5 +1,8 @@
-import type { DiscountCodeInput } from "@/features/checkout/api/discount-store";
-import type { DiscountCode, DiscountKind } from "@/features/checkout/types";
+import type {
+  DiscountCode,
+  DiscountCodeInput,
+  DiscountKind,
+} from "@/features/checkout/types";
 import { z } from "zod";
 
 /** Form fields as typed (strings); converted to cents/dates on success. */

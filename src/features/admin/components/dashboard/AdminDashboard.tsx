@@ -34,6 +34,7 @@ import {
 import { AdminPageHeader } from "@/features/admin/components/AdminPageHeader";
 import { AdminSkeleton } from "@/features/admin/components/AdminSkeleton";
 import { RevenueChart } from "@/features/admin/components/dashboard/RevenueChart";
+import { useAdminProducts } from "@/features/admin/hooks/use-admin";
 import {
   getDailyRevenue,
   getKpis,
@@ -47,7 +48,6 @@ import {
 } from "@/features/orders/components/OrderStatusBadge";
 import { useAllOrders } from "@/features/orders/hooks/use-orders";
 import type { OrderStatus } from "@/features/orders/types";
-import { useCatalog } from "@/features/products/api/catalog-store";
 import { LOW_STOCK_THRESHOLD } from "@/features/products/utils/product";
 import { formatDate, formatPrice } from "@/lib/format";
 import {
@@ -111,10 +111,12 @@ const statusOrder: OrderStatus[] = [
 ];
 
 function Dashboard() {
-  const { orders } = useAllOrders();
-  const catalog = useCatalog();
+  const { orders, hydrated: ordersHydrated } = useAllOrders();
+  const { products: catalog, hydrated: productsHydrated } = useAdminProducts();
   // Read the clock once per mount (only after hydration, behind the admin check).
   const [now] = useState(() => Date.now());
+
+  if (!ordersHydrated || !productsHydrated) return <AdminSkeleton />;
 
   const kpis = getKpis(orders, now);
   const daily = getDailyRevenue(orders, now);
@@ -321,7 +323,7 @@ function Dashboard() {
             <CardContent>
               <ItemGroup className="gap-1">
                 {topProducts.map((product, index) => (
-                  <Item key={product.productId} size="xs">
+                  <Item key={product.key} size="xs">
                     <ItemMedia className="w-4 justify-center text-xs text-muted-foreground tabular-nums">
                       {index + 1}
                     </ItemMedia>

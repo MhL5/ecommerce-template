@@ -2,16 +2,12 @@ import { Img } from "@/components/ui/Img";
 import { Link } from "@/components/ui/link";
 import { SectionHeading } from "@/features/home/components/SectionHeading";
 import { PageContainer } from "@/features/layout/components/PageContainer";
-import {
-  getCategories,
-  getCategoryProductCounts,
-} from "@/features/products/api";
+import { getCategories } from "@/features/products/server/queries";
 import { productsHref } from "@/features/products/utils/query";
 import { pluralize } from "@/lib/format";
 
-function CategoryGrid() {
-  const categories = getCategories();
-  const counts = getCategoryProductCounts();
+async function CategoryGrid() {
+  const categories = await getCategories();
 
   return (
     <PageContainer className="flex flex-col gap-6 py-12 sm:py-16">
@@ -40,7 +36,7 @@ function CategoryGrid() {
               <span className="flex flex-col gap-0.5 px-0.5">
                 <span className="text-sm font-medium">{category.name}</span>
                 <span className="text-xs text-muted-foreground">
-                  {pluralize(counts.get(category.id) ?? 0, "product")}
+                  {pluralize(category.productCount, "product")}
                 </span>
               </span>
             </Link>

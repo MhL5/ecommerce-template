@@ -3,16 +3,20 @@
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
-import { addToCart, maxQuantityFor } from "@/features/cart/api/cart-store";
 import { QuantitySelector } from "@/features/cart/components/QuantitySelector";
-import { useCartQuantity } from "@/features/cart/hooks/use-cart";
+import {
+  useCart,
+  useCartActions,
+  useCartQuantity,
+} from "@/features/cart/hooks/use-cart";
+import { maxQuantityFor } from "@/features/cart/utils/lines";
 import type { Product, ProductVariant } from "@/features/products/types";
 import {
   LOW_STOCK_THRESHOLD,
   getLineStock,
   hasVariants,
 } from "@/features/products/utils/product";
-import { useHydrated } from "@/hooks/use-hydrated";
+import { errorMessage } from "@/lib/errorMessage";
 import { ShoppingBagAddIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
@@ -26,23 +30,37 @@ type AddToCartFormProps = {
 
 function AddToCartForm({ product, variant }: AddToCartFormProps) {
   const router = useRouter();
-  const hydrated = useHydrated();
-  const key = { productId: product.id, variantId: variant?.id };
+  const { hydrated } = useCart();
+  const { addToCart, isPending } = useCartActions();
+  const key = variant
+    ? { productId: product.id, variantId: variant.id }
+    : { productId: product.id };
   const inCart = useCartQuantity(key);
   const [quantity, setQuantity] = useState(1);
   const quantityId = useId();
 
   const needsVariant = hasVariants(product) && !variant;
   const stock = getLineStock(product, variant?.id);
-  const maxForLine = maxQuantityFor(key);
+  const maxForLine = maxQuantityFor(product, variant?.id);
   const remaining = Math.max(0, maxForLine - inCart);
   const soldOut = stock <= 0;
-  const disabled = !hydrated || needsVariant || soldOut || remaining === 0;
+  const disabled =
+    !hydrated || isPending || needsVariant || soldOut || remaining === 0;
   const selected = Math.min(quantity, Math.max(1, remaining));
 
-  function onSubmit(event: React.FormEvent) {
+  async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    const added = addToCart(key, selected);
+    let added: number;
+    try {
+      added = await addToCart(key, selected);
+    } catch (error) {
+      toast.add({
+        type: "error",
+        title: "Couldn’t add to cart",
+        description: errorMessage(error),
+      });
+      return;
+    }
     if (added === 0) return;
 
     setQuantity(1);

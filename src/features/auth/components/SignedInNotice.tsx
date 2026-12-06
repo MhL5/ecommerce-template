@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Link } from "@/components/ui/link";
-import { logout } from "@/features/auth/api/auth-store";
+import { useAuthActions } from "@/features/auth/hooks/use-auth-actions";
 import type { PublicUser } from "@/features/auth/types";
 import type { Route } from "next";
 
@@ -21,6 +21,7 @@ function SignedInNotice({
   user: PublicUser;
   continueTo: Route;
 }) {
+  const { logout } = useAuthActions();
   return (
     <Card className="mx-auto w-full max-w-md">
       <CardHeader>
@@ -33,7 +34,7 @@ function SignedInNotice({
         <Button nativeButton={false} render={<Link href={continueTo} />}>
           Continue
         </Button>
-        <Button variant="outline" onClick={() => logout()}>
+        <Button variant="outline" onClick={() => void logout()}>
           Sign out
         </Button>
       </CardFooter>

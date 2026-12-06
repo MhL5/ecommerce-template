@@ -13,9 +13,8 @@ import {
 import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
-import { changePassword } from "@/features/auth/api/auth-store";
 import { PasswordField } from "@/features/auth/components/PasswordField";
-import type { PublicUser } from "@/features/auth/types";
+import { useAuthActions } from "@/features/auth/hooks/use-auth-actions";
 import {
   type FieldErrors,
   changePasswordSchema,
@@ -35,7 +34,8 @@ const EMPTY: Values = {
   confirmPassword: "",
 };
 
-function ChangePasswordDialog({ user }: { user: PublicUser }) {
+function ChangePasswordDialog() {
+  const { changePassword } = useAuthActions();
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState<FieldErrors<Values>>({});
@@ -55,17 +55,29 @@ function ChangePasswordDialog({ user }: { user: PublicUser }) {
     }
     setPending(true);
     const result = await changePassword(
-      user.id,
       values.currentPassword,
       values.password,
     );
     setPending(false);
     if (!result.ok) {
-      setErrors({ currentPassword: result.error });
+      // A wrong current password belongs on its field; anything else is a toast.
+      if (result.field === "password") {
+        setErrors({ currentPassword: result.error });
+      } else {
+        toast.add({
+          type: "error",
+          title: "Couldn’t change your password",
+          description: result.error,
+        });
+      }
       return;
     }
     setOpen(false);
-    toast.add({ type: "success", title: "Password changed" });
+    toast.add({
+      type: "success",
+      title: "Password changed",
+      description: "Your other devices have been signed out.",
+    });
   }
 
   return (

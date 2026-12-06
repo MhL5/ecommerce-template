@@ -3,7 +3,6 @@ import { Link } from "@/components/ui/link";
 import { Separator } from "@/components/ui/separator";
 import { AddressLines } from "@/features/addresses/components/AddressLines";
 import { OrderTotals } from "@/features/cart/components/OrderTotals";
-import { getShippingMethod } from "@/features/cart/utils/totals";
 import { OrderTimeline } from "@/features/orders/components/OrderTimeline";
 import type { Order } from "@/features/orders/types";
 import { formatPrice } from "@/lib/format";
@@ -35,8 +34,6 @@ function OrderDetails({
   order: Order;
   className?: string;
 }) {
-  const shipping = getShippingMethod(order.shippingMethod);
-
   return (
     <div className={cn("@container flex flex-col gap-6", className)}>
       <OrderTimeline order={order} />
@@ -93,9 +90,7 @@ function OrderDetails({
         </InfoBlock>
         <div className="flex flex-col gap-4">
           <InfoBlock title="Delivery">
-            <span className="block">
-              {shipping.label} · {shipping.description}
-            </span>
+            <span className="block">{order.shippingMethod}</span>
           </InfoBlock>
           <InfoBlock title="Payment">
             <span className="block">
@@ -109,7 +104,7 @@ function OrderDetails({
         <OrderTotals
           totals={order.totals}
           discountCode={order.discountCode}
-          shippingLabel={`Shipping (${shipping.label.toLowerCase()})`}
+          shippingLabel={`Shipping (${order.shippingMethod.toLowerCase()})`}
           className="@md:col-span-2 @3xl:col-span-1"
         />
       </div>

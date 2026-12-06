@@ -14,10 +14,10 @@ import { Link } from "@/components/ui/link";
 import { Spinner } from "@/components/ui/spinner";
 import { TextField } from "@/components/ui/text-field";
 import { toast } from "@/components/ui/toast";
-import { register } from "@/features/auth/api/auth-store";
 import { AuthCardSkeleton } from "@/features/auth/components/AuthCardSkeleton";
 import { PasswordField } from "@/features/auth/components/PasswordField";
 import { SignedInNotice } from "@/features/auth/components/SignedInNotice";
+import { useAuthActions } from "@/features/auth/hooks/use-auth-actions";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { loginHref, safeRedirect } from "@/features/auth/utils/redirect";
 import {
@@ -47,6 +47,7 @@ function RegisterForm() {
   const router = useRouter();
   const redirectTo = safeRedirect(useSearchParams().get("redirect"));
   const { user, hydrated } = useSession();
+  const { register } = useAuthActions();
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState<FieldErrors<RegisterValues>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -84,7 +85,7 @@ function RegisterForm() {
     toast.add({
       type: "success",
       title: "Account created",
-      description: `Welcome to Northstar, ${result.user.name.split(" ")[0]}!`,
+      description: `Welcome to Northstar, ${values.name.trim().split(" ")[0]}!`,
     });
     router.replace(redirectTo);
   }
@@ -145,9 +146,6 @@ function RegisterForm() {
             {pending && <Spinner data-icon="inline-start" />}
             {pending ? "Creating account…" : "Create account"}
           </Button>
-          <p className="text-center text-xs text-muted-foreground">
-            Demo only — your account is stored in this browser.
-          </p>
         </form>
       </CardContent>
       <CardFooter className="justify-center border-t text-sm text-muted-foreground">

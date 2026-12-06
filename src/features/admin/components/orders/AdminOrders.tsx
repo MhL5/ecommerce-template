@@ -70,7 +70,7 @@ function AdminOrders() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const orderParam = searchParams.get("order");
-  const { orders } = useAllOrders();
+  const { orders, hydrated } = useAllOrders();
   const [status, setStatus] = useState<StatusFilter>("all");
   // `?q=` comes from the customers page ("Orders" for one customer).
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
@@ -83,7 +83,7 @@ function AdminOrders() {
     setSelectedId(orderParam);
   }
 
-  if (!isAdmin) return <AdminSkeleton />;
+  if (!isAdmin || !hydrated) return <AdminSkeleton />;
 
   const counts = getStatusCounts(orders);
   const visible = orders.filter(
@@ -103,7 +103,7 @@ function AdminOrders() {
     <>
       <AdminPageHeader
         title="Orders"
-        description="Every order placed in this browser plus the demo history. Open one to move it through fulfilment."
+        description="Every order placed in the shop. Open one to move it through fulfilment."
       />
 
       <Card className="gap-0 pb-0">

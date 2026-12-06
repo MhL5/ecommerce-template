@@ -3,13 +3,12 @@
 import { Img } from "@/components/ui/Img";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
-import {
-  maxQuantityFor,
-  removeFromCart,
-  setCartQuantity,
-} from "@/features/cart/api/cart-store";
+import { toast } from "@/components/ui/toast";
 import { QuantitySelector } from "@/features/cart/components/QuantitySelector";
+import { useCartActions } from "@/features/cart/hooks/use-cart";
 import type { CartItem } from "@/features/cart/types";
+import { maxQuantityFor } from "@/features/cart/utils/lines";
+import { errorMessage } from "@/lib/errorMessage";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Delete02Icon } from "@hugeicons/core-free-icons";
@@ -27,8 +26,19 @@ function CartLineItem({
   className,
 }: CartLineItemProps) {
   const { product, variant, quantity } = item;
-  const key = { productId: item.productId, variantId: item.variantId };
-  const max = Math.max(quantity, maxQuantityFor(key));
+  const { setCartQuantity, removeFromCart } = useCartActions();
+  const key = variant
+    ? { productId: item.productId, variantId: variant.id }
+    : { productId: item.productId };
+  const max = Math.max(quantity, maxQuantityFor(product, variant?.id));
+
+  function report(error: unknown) {
+    toast.add({
+      type: "error",
+      title: "Couldn’t update your cart",
+      description: errorMessage(error),
+    });
+  }
   const href = variant
     ? (`/products/${product.slug}?variant=${variant.id}` as const)
     : (`/products/${product.slug}` as const);
@@ -63,7 +73,7 @@ function CartLineItem({
             </Link>
             {variant && <p className="text-xs">{variant.title}</p>}
             <p className="text-xs text-muted-foreground">
-              {product.brand} · {formatPrice(product.price)} each
+              {product.brand} · {formatPrice(item.unitPrice)} each
             </p>
           </div>
           <p className="font-medium tabular-nums">
@@ -77,13 +87,13 @@ function CartLineItem({
             value={quantity}
             max={max}
             label={`Quantity of ${product.name}`}
-            onChange={(next) => setCartQuantity(key, next)}
+            onChange={(next) => setCartQuantity(key, next).catch(report)}
           />
           <Button
             variant="ghost"
             size={compact ? "icon-sm" : "sm"}
             aria-label={`Remove ${product.name}`}
-            onClick={() => removeFromCart(key)}
+            onClick={() => removeFromCart(key).catch(report)}
           >
             <HugeiconsIcon
               icon={Delete02Icon}

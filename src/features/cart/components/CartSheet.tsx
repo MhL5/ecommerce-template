@@ -21,10 +21,10 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { lineKeyOf } from "@/features/cart/api/cart-store";
 import { CartCountBadge } from "@/features/cart/components/CartCountBadge";
 import { CartLineItem } from "@/features/cart/components/CartLineItem";
 import { useCart } from "@/features/cart/hooks/use-cart";
+import { lineKeyOf } from "@/features/cart/utils/lines";
 import { formatPrice, pluralize } from "@/lib/format";
 import { ShoppingBag02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";

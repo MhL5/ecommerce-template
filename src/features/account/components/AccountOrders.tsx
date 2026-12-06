@@ -24,6 +24,7 @@ import { CancelOrderButton } from "@/features/orders/components/CancelOrderButto
 import { OrderDetails } from "@/features/orders/components/OrderDetails";
 import { OrderStatusBadge } from "@/features/orders/components/OrderStatusBadge";
 import { useUserOrders } from "@/features/orders/hooks/use-orders";
+import type { Order } from "@/features/orders/types";
 import { formatDate, formatPrice, pluralize } from "@/lib/format";
 import { PackageIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -37,8 +38,8 @@ function subscribeToHash(onChange: () => void) {
 const getHash = () => decodeURIComponent(window.location.hash.slice(1));
 const getServerHash = () => "";
 
-function OrderList({ user }: { user: PublicUser }) {
-  const orders = useUserOrders(user);
+/** Mounted once orders have loaded, so the newest one starts open. */
+function OrderList({ user, orders }: { user: PublicUser; orders: Order[] }) {
   const hash = useSyncExternalStore(subscribeToHash, getHash, getServerHash);
   const [open, setOpen] = useState<string[]>(() =>
     orders[0] ? [orders[0].id] : [],
@@ -133,9 +134,11 @@ function OrderList({ user }: { user: PublicUser }) {
 
 function AccountOrders() {
   const { user } = useSession();
-  // AccountShell redirects signed-out visitors; show a skeleton meanwhile.
-  if (!user) return <AccountOrdersSkeleton />;
-  return <OrderList user={user} />;
+  const { orders, hydrated } = useUserOrders();
+  // AccountShell redirects signed-out visitors; show a skeleton meanwhile,
+  // and until the orders have loaded.
+  if (!user || !hydrated) return <AccountOrdersSkeleton />;
+  return <OrderList user={user} orders={orders} />;
 }
 
 export { AccountOrders };

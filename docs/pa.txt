@@ -1,0 +1,47 @@
+No, it's not hard, and the flexible design you're describing is the standard way to do it.
+
+**How Iranian payment gateways work**
+
+Iranian gateways are simpler than Stripe. Almost all of them use the same redirect flow:
+
+1. Your server sends a "request payment" call with the amount and a callback URL, and gets back a token (Zarinpal calls it an `authority`).
+2. You redirect the customer to the gateway's page, where they pay with their Shetab card.
+3. The gateway redirects back to your callback URL.
+4. Your server calls "verify" to confirm the payment before marking the order paid. If you skip this step, people can fake a successful callback.
+
+The common choices are intermediary gateways (پرداخت‌یار) like Zarinpal, Zibal, Vandar, PayPing, and Pay.ir. They're much easier for a small merchant than going directly to a bank PSP like Saman or Mellat. Zarinpal is the most popular and has a sandbox that needs no account, which is useful while you build. Some providers are less dependable than others. One SDK author reported that IDPay's API host returned 502 Bad Gateway on every attempt made during development, so test a provider before promising it to a client.
+
+There are a few Iran-specific things to watch for:
+
+- **Merchant requirements:** each of your customers usually needs their own merchant account, which typically requires Enamad (اینماد) for their site plus identity and bank (IBAN/Sheba) verification. That's paperwork on their side, not code on yours.
+- **Rial vs Toman:** gateways disagree on units. Zarinpal's native unit is Rial while PayPing's is Toman, according to the pardakht library's comparison table. Store amounts in one unit internally and convert inside each provider adapter. Mixing these up is the most common bug.
+- **Refunds are limited:** Zarinpal's refunds are all-or-nothing and only within 30 minutes of payment, so don't design your order system assuming Stripe-style refunds.
+- **Stripe and Iran:** because of US sanctions, Stripe can't be used by Iran-based businesses or for Iranian customers. For a foreign client, the Stripe account must be in their name and their country. If you're based in Iran yourself, avoid owning or operating the Stripe account for them.
+
+**How to keep the template flexible**
+
+Use an adapter (strategy) pattern. Your checkout code talks to one interface, and each provider is a small class behind it:
+
+```ts
+interface PaymentProvider {
+  createPayment(order: Order, callbackUrl: string): Promise<{ redirectUrl: string; ref: string }>;
+  verifyPayment(ref: string, amount: number): Promise<{ success: boolean; transactionId?: string }>;
+}
+
+class ZarinpalProvider implements PaymentProvider { /* ... */ }
+class StripeProvider implements PaymentProvider { /* ... */ }
+
+// chosen per deployment from config / env
+const providers = { zarinpal: ZarinpalProvider, stripe: StripeProvider };
+const payment = new providers[config.paymentProvider](config.paymentCredentials);
+```
+
+Some tips that make this work well:
+
+- **Keep the interface minimal:** stick to create and verify, plus maybe refund. Stripe has more features, but if your core order logic depends on them, the Iranian adapters can't match it.
+- **Store a payment record:** save one record per attempt in your database with the provider name, provider reference, amount, and status. Mark the order paid only once, after verification. Use a unique constraint on the provider reference so a repeated callback can't double-pay an order.
+- **Treat Stripe as a redirect too:** use Stripe Checkout, the hosted page, rather than embedded card fields. Then Stripe follows the same flow as Zarinpal and fits the interface cleanly. Stripe also sends webhooks, which your Stripe adapter can handle as an extra confirmation path.
+- **Add a fake provider:** an always-succeeding mock for local development lets you build checkout without any real gateway.
+- **Look at existing libraries:** several already unify Iranian gateways, such as Payvand for Go, irgateway for Python, which covers Zarinpal (v4) and Zibal, and iran-pay for Rust. You can use one or just read its interface for design ideas.
+
+With this setup, adding a new provider for a customer is roughly a day of work: one adapter class, a callback route, and the credentials in config.

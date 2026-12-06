@@ -1,5 +1,4 @@
-import { getCategoryById } from "@/features/products/api";
-import type { ProductQuery } from "@/features/products/types";
+import type { Category, ProductQuery } from "@/features/products/types";
 
 const DEFAULT_HEADING = {
   title: "Shop",
@@ -7,15 +6,12 @@ const DEFAULT_HEADING = {
     "Everything in the catalogue — search, filter and sort to find your next favourite.",
 };
 
-/** Heading for the current view: one category, a search, deals, or all. */
-function getListingHeading(query?: ProductQuery) {
+/**
+ * Heading for the current view: one category, a search, deals, or all.
+ * `category` is the only selected category, when exactly one is.
+ */
+function getListingHeading(query?: ProductQuery, category?: Category) {
   if (!query) return DEFAULT_HEADING;
-
-  const [onlyCategory] = query.categories;
-  const category =
-    query.categories.length === 1 && onlyCategory
-      ? getCategoryById(onlyCategory)
-      : undefined;
 
   if (query.q) {
     return {
@@ -43,8 +39,14 @@ function getListingHeading(query?: ProductQuery) {
   return DEFAULT_HEADING;
 }
 
-function ListingHeader({ query }: { query?: ProductQuery }) {
-  const heading = getListingHeading(query);
+function ListingHeader({
+  query,
+  category,
+}: {
+  query?: ProductQuery;
+  category?: Category | undefined;
+}) {
+  const heading = getListingHeading(query, category);
 
   return (
     <header className="flex flex-col gap-1">

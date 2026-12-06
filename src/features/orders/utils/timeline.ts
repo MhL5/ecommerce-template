@@ -1,30 +1,4 @@
-import type {
-  Order,
-  OrderStatus,
-  OrderStatusEvent,
-} from "@/features/orders/types";
-
-const HOUR = 3_600_000;
-
-/**
- * Plausible history for a static seed order, matching the events the DB
- * seed writes: shipped a day after it's placed, delivered three days later,
- * cancelled within hours.
- */
-function seedStatusHistory(
-  status: OrderStatus,
-  createdAt: string,
-): OrderStatusEvent[] {
-  const placed = Date.parse(createdAt);
-  const at = (hours: number) => new Date(placed + hours * HOUR).toISOString();
-  if (status === "cancelled") return [{ status, at: at(3) }];
-  const events: OrderStatusEvent[] = [];
-  if (status === "shipped" || status === "delivered")
-    events.push({ status: "shipped", at: at(26) });
-  if (status === "delivered")
-    events.push({ status: "delivered", at: at(26 + 72) });
-  return events;
-}
+import type { Order, OrderStatus } from "@/features/orders/types";
 
 type TimelineStep = {
   status: OrderStatus;
@@ -59,4 +33,4 @@ function getOrderTimeline(order: Order): TimelineStep[] {
   }));
 }
 
-export { getOrderTimeline, seedStatusHistory, type TimelineStep };
+export { getOrderTimeline, type TimelineStep };

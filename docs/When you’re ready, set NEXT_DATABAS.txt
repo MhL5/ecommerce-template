@@ -1,0 +1,1 @@
+When you’re ready, set NEXT_DATABASE_URL in .env to your Postgres 15+ database, run pnpm db:migrate then pnpm db:seed, and tell me if it fails.	

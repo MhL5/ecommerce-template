@@ -101,12 +101,16 @@ function getStatusCounts(orders: Order[]) {
   return counts;
 }
 
-/** Best sellers by units across non-cancelled orders. */
+/**
+ * Best sellers by units across non-cancelled orders. Lines of deleted
+ * products (no `productId`) are grouped by their slug.
+ */
 function getTopProducts(orders: Order[], limit = 5) {
   const totals = new Map<
     string,
     {
-      productId: string;
+      key: string;
+      productId: string | null;
       name: string;
       image: string;
       units: number;
@@ -115,7 +119,9 @@ function getTopProducts(orders: Order[], limit = 5) {
   >();
   for (const order of orders.filter(isCounted)) {
     for (const line of order.items) {
-      const entry = totals.get(line.productId) ?? {
+      const key = line.productId ?? `slug:${line.slug}`;
+      const entry = totals.get(key) ?? {
+        key,
         productId: line.productId,
         name: line.name,
         image: line.image,
@@ -124,7 +130,7 @@ function getTopProducts(orders: Order[], limit = 5) {
       };
       entry.units += line.quantity;
       entry.revenue += line.price * line.quantity;
-      totals.set(line.productId, entry);
+      totals.set(key, entry);
     }
   }
   return [...totals.values()]

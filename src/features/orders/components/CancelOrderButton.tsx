@@ -13,16 +13,16 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
-import {
-  canCustomerCancel,
-  setOrderStatus,
-} from "@/features/orders/api/order-store";
+import { useCancelOrder } from "@/features/orders/hooks/use-orders";
 import type { Order } from "@/features/orders/types";
+import { canCustomerCancel } from "@/features/orders/utils/status";
+import { errorMessage } from "@/lib/errorMessage";
 import { useState } from "react";
 
 /** Lets a customer cancel an order that hasn't shipped yet. */
 function CancelOrderButton({ order }: { order: Order }) {
   const [open, setOpen] = useState(false);
+  const { cancelOrder, isPending } = useCancelOrder();
 
   if (!canCustomerCancel(order)) return null;
 
@@ -35,19 +35,27 @@ function CancelOrderButton({ order }: { order: Order }) {
         <AlertDialogHeader>
           <AlertDialogTitle>Cancel order {order.number}?</AlertDialogTitle>
           <AlertDialogDescription>
-            It hasn’t shipped yet, so you can still cancel. This is a demo, so
-            there’s no refund to wait for — the items just go back in stock.
+            It hasn’t shipped yet, so you can still cancel. Your payment is
+            refunded and the items go back in stock.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Keep order</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
-            onClick={() => {
-              if (setOrderStatus(order, "cancelled")) {
+            disabled={isPending}
+            onClick={async () => {
+              try {
+                await cancelOrder(order.id);
                 toast.add({
                   title: "Order cancelled",
                   description: order.number,
+                });
+              } catch (error) {
+                toast.add({
+                  type: "error",
+                  title: "Couldn’t cancel the order",
+                  description: errorMessage(error),
                 });
               }
               setOpen(false);

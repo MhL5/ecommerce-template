@@ -12,24 +12,31 @@ import {
 import { Link } from "@/components/ui/link";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
-import { clearCart, lineKeyOf } from "@/features/cart/api/cart-store";
 import { CartLineItem } from "@/features/cart/components/CartLineItem";
 import { CartViewSkeleton } from "@/features/cart/components/CartViewSkeleton";
 import { EmptyCart } from "@/features/cart/components/EmptyCart";
 import { OrderTotals } from "@/features/cart/components/OrderTotals";
-import { useCart } from "@/features/cart/hooks/use-cart";
+import { useCart, useCartActions } from "@/features/cart/hooks/use-cart";
+import { lineKeyOf } from "@/features/cart/utils/lines";
 import {
-  FREE_SHIPPING_THRESHOLD,
   computeTotals,
+  getFreeShippingThreshold,
 } from "@/features/cart/utils/totals";
+import { useShippingMethods } from "@/features/checkout/hooks/use-checkout";
 import { formatPrice, pluralize } from "@/lib/format";
 import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-function FreeShippingProgress({ remaining }: { remaining: number }) {
-  const value = Math.round(
-    ((FREE_SHIPPING_THRESHOLD - remaining) / FREE_SHIPPING_THRESHOLD) * 100,
-  );
+function FreeShippingProgress({
+  subtotal,
+  threshold,
+}: {
+  subtotal: number;
+  /** Cents; the cheapest method's free-shipping subtotal. */
+  threshold: number;
+}) {
+  const remaining = Math.max(0, threshold - subtotal);
+  const value = Math.round(((threshold - remaining) / threshold) * 100);
 
   return (
     <div className="flex flex-col gap-2">
@@ -53,11 +60,16 @@ function FreeShippingProgress({ remaining }: { remaining: number }) {
 
 function CartView() {
   const { items, count, subtotal, hydrated } = useCart();
+  const { clearCart, isPending } = useCartActions();
+  const { methods, hydrated: methodsLoaded } = useShippingMethods();
 
-  if (!hydrated) return <CartViewSkeleton />;
+  if (!hydrated || !methodsLoaded) return <CartViewSkeleton />;
   if (items.length === 0) return <EmptyCart />;
 
-  const totals = computeTotals(subtotal);
+  // The summary estimates with the first (cheapest) method.
+  const standard = methods[0] ?? null;
+  const totals = computeTotals(subtotal, standard);
+  const threshold = getFreeShippingThreshold(methods);
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[1fr_22rem]">
@@ -86,7 +98,11 @@ function CartView() {
           >
             Continue shopping
           </Button>
-          <Button variant="destructive" onClick={() => clearCart()}>
+          <Button
+            variant="destructive"
+            disabled={isPending}
+            onClick={() => void clearCart()}
+          >
             Clear cart
           </Button>
         </CardFooter>
@@ -97,8 +113,17 @@ function CartView() {
           <CardTitle>Order summary</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
-          <FreeShippingProgress remaining={totals.freeShippingRemaining} />
-          <OrderTotals totals={totals} shippingLabel="Shipping (standard)" />
+          {threshold !== null && (
+            <FreeShippingProgress subtotal={subtotal} threshold={threshold} />
+          )}
+          <OrderTotals
+            totals={totals}
+            shippingLabel={
+              standard
+                ? `Shipping (${standard.name.toLowerCase()})`
+                : "Shipping"
+            }
+          />
         </CardContent>
         <CardFooter className="flex-col gap-3">
           <Button

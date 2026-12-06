@@ -15,11 +15,10 @@ import { Link } from "@/components/ui/link";
 import { Spinner } from "@/components/ui/spinner";
 import { TextField } from "@/components/ui/text-field";
 import { toast } from "@/components/ui/toast";
-import { login } from "@/features/auth/api/auth-store";
-import { DEMO_ACCOUNTS } from "@/features/auth/api/data/users";
 import { AuthCardSkeleton } from "@/features/auth/components/AuthCardSkeleton";
 import { PasswordField } from "@/features/auth/components/PasswordField";
 import { SignedInNotice } from "@/features/auth/components/SignedInNotice";
+import { useAuthActions } from "@/features/auth/hooks/use-auth-actions";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { safeRedirect } from "@/features/auth/utils/redirect";
 import {
@@ -27,6 +26,8 @@ import {
   fieldErrors,
   loginSchema,
 } from "@/features/auth/utils/schema";
+import { toPublicUser } from "@/features/auth/utils/user";
+import { authClient } from "@/lib/authClient";
 import { Alert02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { Route } from "next";
@@ -35,11 +36,18 @@ import { useState } from "react";
 
 type LoginValues = { email: string; password: string };
 
+/** Seeded by `pnpm db:seed`; the buttons below fill them in. */
+const DEMO_ACCOUNTS = {
+  customer: { email: "demo@northstar.test", password: "demo1234" },
+  admin: { email: "admin@northstar.test", password: "admin1234" },
+} satisfies Record<string, LoginValues>;
+
 /** Reads `?redirect=`, so the page renders it inside Suspense. */
 function LoginForm() {
   const router = useRouter();
   const redirectTo = safeRedirect(useSearchParams().get("redirect"));
   const { user, hydrated } = useSession();
+  const { login } = useAuthActions();
   const [values, setValues] = useState<LoginValues>({
     email: "",
     password: "",
@@ -77,12 +85,17 @@ function LoginForm() {
       return;
     }
 
+    // The new session's user decides the greeting and where admins land.
+    const { data } = await authClient.getSession();
+    const signedIn = data?.user ? toPublicUser(data.user) : null;
     toast.add({
       type: "success",
-      title: `Welcome back, ${result.user.name.split(" ")[0]}`,
+      title: signedIn
+        ? `Welcome back, ${signedIn.name.split(" ")[0]}`
+        : "Welcome back",
     });
     const destination: Route =
-      result.user.role === "admin" && redirectTo === "/account"
+      signedIn?.role === "admin" && redirectTo === "/account"
         ? "/admin"
         : redirectTo;
     router.replace(destination);

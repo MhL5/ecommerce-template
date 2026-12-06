@@ -5,15 +5,13 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 
 import type { router } from "./router";
 
-if (import.meta.env.SSR) await import("./orpc.server");
-
 declare global {
   var $client: RouterClient<typeof router> | undefined;
 }
 
 const link = new RPCLink({
-  // In the browser, requests go to the page's own origin.
-  // During SSR there is no window, so point at the server itself.
+  // Requests go to the page's own origin. On the server `orpc.server.ts`
+  // installs a direct client, so this link only runs in the browser.
   origin: () => {
     if (typeof window === "undefined")
       throw new Error("This link is not allowed on the server side.");
@@ -28,4 +26,4 @@ const client: RouterClient<typeof router> =
 
 const orpc = createTanstackQueryUtils(client);
 
-export { orpc };
+export { client, orpc };

@@ -1,12 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
 import { PageContainer } from "@/features/layout/components/PageContainer";
-import { getDeals } from "@/features/products/api";
+import { getDeals } from "@/features/products/server/queries";
 import { getDiscountPercent } from "@/features/products/utils/product";
 import { productsHref } from "@/features/products/utils/query";
 
-function PromoBanner() {
-  const deals = getDeals(36);
+async function PromoBanner() {
+  const deals = await getDeals(36);
+  if (deals.length === 0) return null;
   const maxDiscount = Math.max(...deals.map(getDiscountPercent));
 
   return (

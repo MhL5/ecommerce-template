@@ -3,7 +3,7 @@ import { Separator } from "@/components/ui/separator";
 import { Logo } from "@/features/layout/components/Logo";
 import { PageContainer } from "@/features/layout/components/PageContainer";
 import { SITE_NAME, SITE_TAGLINE } from "@/features/layout/config";
-import { getCategories } from "@/features/products/api";
+import { getCategories } from "@/features/products/server/queries";
 import { productsHref } from "@/features/products/utils/query";
 import type { Route } from "next";
 
@@ -42,7 +42,9 @@ function FooterColumn({
 const linkClassName =
   "rounded-sm outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50";
 
-function SiteFooter() {
+async function SiteFooter() {
+  const categories = await getCategories();
+
   return (
     <footer className="mt-auto border-t bg-muted/40">
       <PageContainer className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
@@ -51,7 +53,7 @@ function SiteFooter() {
           <p className="text-sm text-muted-foreground">{SITE_TAGLINE}.</p>
         </div>
         <FooterColumn title="Shop">
-          {getCategories().map((category) => (
+          {categories.map((category) => (
             <li key={category.id}>
               <Link
                 href={productsHref({ categories: [category.id] })}

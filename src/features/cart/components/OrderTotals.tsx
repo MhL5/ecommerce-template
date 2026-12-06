@@ -1,6 +1,8 @@
 import { Separator } from "@/components/ui/separator";
-import type { CartTotals } from "@/features/cart/utils/totals";
-import { TAX_RATE } from "@/features/cart/utils/totals";
+import {
+  TAX_RATE,
+  type OrderTotals as Totals,
+} from "@/features/cart/utils/totals";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +30,7 @@ function OrderTotals({
   discountCode,
   className,
 }: {
-  totals: Pick<CartTotals, "subtotal" | "shipping" | "tax" | "total"> & {
+  totals: Pick<Totals, "subtotal" | "shipping" | "tax" | "total"> & {
     discount?: number;
   };
   shippingLabel?: string;

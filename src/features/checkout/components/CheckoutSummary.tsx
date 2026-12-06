@@ -11,14 +11,13 @@ import {
 import { Link } from "@/components/ui/link";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
-import { lineKeyOf } from "@/features/cart/api/cart-store";
 import { OrderTotals } from "@/features/cart/components/OrderTotals";
 import type { CartItem } from "@/features/cart/types";
-import {
-  type CartTotals,
-  type Discount,
-  type ShippingMethodId,
-  getShippingMethod,
+import { lineKeyOf } from "@/features/cart/utils/lines";
+import type {
+  Discount,
+  ShippingMethod,
+  OrderTotals as Totals,
 } from "@/features/cart/utils/totals";
 import { DiscountCodeField } from "@/features/checkout/components/DiscountCodeField";
 import { formatPrice } from "@/lib/format";
@@ -27,8 +26,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 
 type CheckoutSummaryProps = {
   items: CartItem[];
-  totals: CartTotals;
-  shippingMethod: ShippingMethodId;
+  totals: Totals;
+  shippingMethod: ShippingMethod | undefined;
   discount: Discount | null;
   onDiscountChange: (discount: Discount | null) => void;
   placing: boolean;
@@ -83,7 +82,7 @@ function CheckoutSummary({
                   <span className="text-xs">{item.variant.title}</span>
                 )}
                 <span className="text-xs text-muted-foreground">
-                  {formatPrice(item.product.price)} each
+                  {formatPrice(item.unitPrice)} each
                 </span>
               </span>
               <span className="text-sm tabular-nums">
@@ -102,7 +101,11 @@ function CheckoutSummary({
         <OrderTotals
           totals={totals}
           discountCode={discount?.code}
-          shippingLabel={`Shipping (${getShippingMethod(shippingMethod).label.toLowerCase()})`}
+          shippingLabel={
+            shippingMethod
+              ? `Shipping (${shippingMethod.name.toLowerCase()})`
+              : "Shipping"
+          }
         />
       </CardContent>
       <CardFooter className="flex-col gap-3">

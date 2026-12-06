@@ -10,13 +10,14 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Link } from "@/components/ui/link";
-import { logout } from "@/features/auth/api/auth-store";
+import { useAuthActions } from "@/features/auth/hooks/use-auth-actions";
 import type { PublicUser, UserRole } from "@/features/auth/types";
 import { SquareLock02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 /** Shown to a signed-in user who lacks the role a page needs. */
 function AccessDenied({ user, role }: { user: PublicUser; role: UserRole }) {
+  const { logout } = useAuthActions();
   return (
     <Empty className="border border-dashed py-16">
       <EmptyHeader>
@@ -38,7 +39,7 @@ function AccessDenied({ user, role }: { user: PublicUser; role: UserRole }) {
           Go home
         </Button>
         {/* Signing out makes the page's auth hook redirect to /login. */}
-        <Button onClick={() => logout()}>Switch account</Button>
+        <Button onClick={() => void logout()}>Switch account</Button>
       </EmptyContent>
     </Empty>
   );

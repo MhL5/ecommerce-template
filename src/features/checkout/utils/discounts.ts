@@ -1,6 +1,5 @@
 import type { Discount } from "@/features/cart/utils/totals";
 import type { DiscountCode, DiscountStatus } from "@/features/checkout/types";
-import type { Order } from "@/features/orders/types";
 import { formatPrice } from "@/lib/format";
 
 type DiscountLookup =
@@ -21,16 +20,6 @@ function getDiscountStatus(
   return "active";
 }
 
-/** Redemptions per code: orders that used it and weren't cancelled. */
-function countDiscountUses(orders: Order[]) {
-  const uses = new Map<string, number>();
-  for (const order of orders) {
-    if (!order.discountCode || order.status === "cancelled") continue;
-    uses.set(order.discountCode, (uses.get(order.discountCode) ?? 0) + 1);
-  }
-  return uses;
-}
-
 const statusErrors: Record<Exclude<DiscountStatus, "active">, string> = {
   disabled: "That code isn’t valid",
   scheduled: "That code isn’t active yet",
@@ -38,21 +27,18 @@ const statusErrors: Record<Exclude<DiscountStatus, "active">, string> = {
   "used-up": "That code has been fully redeemed",
 };
 
-/** Validates a code against the current subtotal (cents). */
+/** Validates a code (already looked up, or `undefined`) against the subtotal in cents. */
 function lookupDiscount(
   rawCode: string,
   subtotal: number,
-  codes: DiscountCode[],
-  uses: Map<string, number>,
+  discount: DiscountCode | undefined,
   now = Date.now(),
 ): DiscountLookup {
   const code = rawCode.trim().toUpperCase();
   if (!code) return { ok: false, error: "Enter a code" };
-
-  const discount = codes.find((entry) => entry.code === code);
   if (!discount) return { ok: false, error: "That code isn’t valid" };
 
-  const status = getDiscountStatus(discount, uses.get(code) ?? 0, now);
+  const status = getDiscountStatus(discount, discount.usedCount, now);
   if (status !== "active") return { ok: false, error: statusErrors[status] };
 
   if (discount.minSubtotal && subtotal < discount.minSubtotal) {
@@ -61,7 +47,19 @@ function lookupDiscount(
       error: `${code} needs a subtotal of ${formatPrice(discount.minSubtotal)}`,
     };
   }
-  return { ok: true, discount };
+  return { ok: true, discount: toDiscount(discount) };
+}
+
+/** Just the parts the totals need. */
+function toDiscount(code: DiscountCode): Discount {
+  const discount: Discount = {
+    code: code.code,
+    kind: code.kind,
+    value: code.value,
+    description: code.description,
+  };
+  if (code.minSubtotal !== undefined) discount.minSubtotal = code.minSubtotal;
+  return discount;
 }
 
 /** e.g. "10% off", "$20.00 off", "Free shipping". */
@@ -72,7 +70,6 @@ function describeDiscountValue(code: Discount) {
 }
 
 export {
-  countDiscountUses,
   describeDiscountValue,
   getDiscountStatus,
   lookupDiscount,

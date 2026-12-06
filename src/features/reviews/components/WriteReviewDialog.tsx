@@ -16,13 +16,14 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
 import { TextField } from "@/components/ui/text-field";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import type { PublicUser } from "@/features/auth/types";
 import type { Product } from "@/features/products/types";
-import { submitReview } from "@/features/reviews/api/review-store";
 import { StarRatingInput } from "@/features/reviews/components/StarRatingInput";
+import { useSubmitReview } from "@/features/reviews/hooks/use-reviews";
 import type { CustomerReview } from "@/features/reviews/types";
 import {
   type ReviewErrors,
@@ -36,6 +37,7 @@ type WriteReviewDialogProps = {
   user: PublicUser;
   /** Prefills the form when the shopper rewrites their review. */
   existing?: CustomerReview;
+  /** From the server; only labels the form, the server sets the flag itself. */
   isVerifiedPurchase: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -54,8 +56,9 @@ function WriteReviewDialog({
   const [title, setTitle] = useState(existing?.title ?? "");
   const [body, setBody] = useState(existing?.body ?? "");
   const [errors, setErrors] = useState<ReviewErrors>({});
+  const { submitReview, isPending } = useSubmitReview();
 
-  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const result = validateReview({ rating, title, body });
     if (!result.success) {
@@ -70,13 +73,20 @@ function WriteReviewDialog({
       );
       return;
     }
-    submitReview({
-      ...result.data,
-      productId: product.id,
-      userId: user.id,
-      author: reviewAuthorName(user.name),
-      isVerifiedPurchase,
-    });
+    // The server sets the author name, verified flag and `pending` status.
+    try {
+      await submitReview(product.id, result.data);
+    } catch (error) {
+      toast.add({
+        type: "error",
+        title: "Couldn’t submit your review",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Please try again in a moment.",
+      });
+      return;
+    }
     onOpenChange(false);
     toast.add({
       type: "success",
@@ -86,7 +96,13 @@ function WriteReviewDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        // Stay open until the submission settles.
+        if (!isPending) onOpenChange(next);
+      }}
+    >
       <DialogContent className="sm:max-w-lg">
         <form noValidate className="flex flex-col gap-6" onSubmit={onSubmit}>
           <DialogHeader>
@@ -145,8 +161,13 @@ function WriteReviewDialog({
             </Field>
           </FieldGroup>
           <DialogFooter>
-            <Button type="submit">
-              {existing ? "Update review" : "Submit review"}
+            <Button type="submit" disabled={isPending}>
+              {isPending && <Spinner data-icon="inline-start" />}
+              {isPending
+                ? "Submitting…"
+                : existing
+                  ? "Update review"
+                  : "Submit review"}
             </Button>
           </DialogFooter>
         </form>

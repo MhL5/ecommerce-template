@@ -1,14 +1,15 @@
-import { useSessionUser } from "@/features/auth/api/auth-store";
-import { useHydrated } from "@/hooks/use-hydrated";
+import { toPublicUser } from "@/features/auth/utils/user";
+import { authClient } from "@/lib/authClient";
 
 /**
- * Current user plus a `hydrated` flag. Before hydration the user always
- * reads as `null`, so wait for `hydrated` before redirecting anyone.
+ * Current user from the Better Auth session, plus a `hydrated` flag that is
+ * false until the session has loaded. Wait for `hydrated` before redirecting
+ * anyone.
  */
 function useSession() {
-  const user = useSessionUser();
-  const hydrated = useHydrated();
-  return { user, hydrated, isAdmin: user?.role === "admin" };
+  const { data, isPending } = authClient.useSession();
+  const user = data?.user ? toPublicUser(data.user) : null;
+  return { user, hydrated: !isPending, isAdmin: user?.role === "admin" };
 }
 
 export { useSession };

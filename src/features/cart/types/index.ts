@@ -10,16 +10,23 @@ type CartLine = CartLineKey & {
   quantity: number;
 };
 
-type CartState = {
-  lines: CartLine[];
-};
-
 /** A cart line joined with its catalogue product. */
 type CartItem = CartLine & {
   product: Product;
   variant?: ProductVariant;
-  /** `product.price * quantity`, in cents. */
+  /** The variant's current price, in cents. */
+  unitPrice: number;
+  /** `unitPrice * quantity`, in cents. */
   lineTotal: number;
 };
 
-export type { CartItem, CartLine, CartLineKey, CartState };
+/** The shopper's cart as the API returns it. */
+type Cart = {
+  items: CartItem[];
+  /** Units across all lines. */
+  count: number;
+  /** Cents. */
+  subtotal: number;
+};
+
+export type { Cart, CartItem, CartLine, CartLineKey };

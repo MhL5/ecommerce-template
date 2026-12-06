@@ -1,47 +1,25 @@
-/** Orders at or above this subtotal (cents) ship free with standard delivery. */
-const FREE_SHIPPING_THRESHOLD = 7500;
-/** Flat mock sales tax applied to the subtotal. */
+/*
+ * Order maths shared by the server (checkout, which is authoritative) and the
+ * client (cart and checkout previews). Pure: shipping methods and discounts
+ * come from the database and are passed in.
+ */
+
+/** Flat sales tax applied to the discounted subtotal. */
 const TAX_RATE = 0.08;
 
-type ShippingMethodId = "standard" | "express";
-
+/** A shipping method as the shop offers it (mirrors `shipping_method`). */
 type ShippingMethod = {
-  id: ShippingMethodId;
-  label: string;
+  /** Stable key, e.g. "standard" or "express". */
+  code: string;
+  name: string;
   description: string;
-  /** Cents. Standard becomes free above the threshold. */
+  /** Cents. */
   price: number;
+  /** Subtotal in cents at or above which this method is free. */
+  freeOverSubtotal: number | null;
 };
 
-const SHIPPING_METHODS: ShippingMethod[] = [
-  {
-    id: "standard",
-    label: "Standard",
-    description: "3–5 business days",
-    price: 695,
-  },
-  {
-    id: "express",
-    label: "Express",
-    description: "1–2 business days",
-    price: 1495,
-  },
-];
-
-function getShippingMethod(id: ShippingMethodId) {
-  return (
-    SHIPPING_METHODS.find((method) => method.id === id) ?? SHIPPING_METHODS[0]!
-  );
-}
-
-function getShippingCost(subtotal: number, methodId: ShippingMethodId) {
-  if (subtotal === 0) return 0;
-  const method = getShippingMethod(methodId);
-  if (method.id === "standard" && subtotal >= FREE_SHIPPING_THRESHOLD) return 0;
-  return method.price;
-}
-
-/** A resolved discount code (see `checkout/api/data/discount-codes.ts`). */
+/** A resolved discount code (mirrors the parts of `discount` checkout needs). */
 type Discount = {
   code: string;
   kind: "percent" | "fixed" | "free-shipping";
@@ -51,6 +29,23 @@ type Discount = {
   minSubtotal?: number;
   description: string;
 };
+
+type ShippingPrice = Pick<ShippingMethod, "price" | "freeOverSubtotal">;
+
+function getShippingCost(subtotal: number, method: ShippingPrice | null) {
+  if (subtotal === 0 || !method) return 0;
+  if (method.freeOverSubtotal !== null && subtotal >= method.freeOverSubtotal)
+    return 0;
+  return method.price;
+}
+
+/** The lowest free-shipping threshold on offer, or `null` when none is. */
+function getFreeShippingThreshold(methods: ShippingPrice[]) {
+  const thresholds = methods
+    .map((method) => method.freeOverSubtotal)
+    .filter((value): value is number => value !== null);
+  return thresholds.length ? Math.min(...thresholds) : null;
+}
 
 /** Cents taken off the subtotal (0 for free-shipping codes). */
 function getDiscountAmount(subtotal: number, discount: Discount | null) {
@@ -62,28 +57,26 @@ function getDiscountAmount(subtotal: number, discount: Discount | null) {
   return 0;
 }
 
-type CartTotals = {
+type OrderTotals = {
   subtotal: number;
   /** Cents taken off by a discount code. */
   discount: number;
   shipping: number;
   tax: number;
   total: number;
-  /** Cents still needed for free standard shipping (0 once qualified). */
-  freeShippingRemaining: number;
 };
 
 /** Tax is charged on the discounted subtotal; shipping is untaxed. */
 function computeTotals(
   subtotal: number,
-  methodId: ShippingMethodId = "standard",
+  method: ShippingPrice | null,
   discountCode: Discount | null = null,
-): CartTotals {
+): OrderTotals {
   const discount = getDiscountAmount(subtotal, discountCode);
   const freeShipping =
     discountCode?.kind === "free-shipping" &&
     subtotal >= (discountCode.minSubtotal ?? 0);
-  const shipping = freeShipping ? 0 : getShippingCost(subtotal, methodId);
+  const shipping = freeShipping ? 0 : getShippingCost(subtotal, method);
   const tax = Math.round((subtotal - discount) * TAX_RATE);
 
   return {
@@ -92,35 +85,16 @@ function computeTotals(
     shipping,
     tax,
     total: subtotal - discount + shipping + tax,
-    freeShippingRemaining: Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal),
   };
 }
 
-/** The persisted part of the totals (no free-shipping hint), for orders. */
-function computeOrderTotals(
-  subtotal: number,
-  methodId: ShippingMethodId,
-  discountCode: Discount | null = null,
-) {
-  const { discount, shipping, tax, total } = computeTotals(
-    subtotal,
-    methodId,
-    discountCode,
-  );
-  return { subtotal, discount, shipping, tax, total };
-}
-
 export {
-  computeOrderTotals,
   computeTotals,
-  FREE_SHIPPING_THRESHOLD,
   getDiscountAmount,
+  getFreeShippingThreshold,
   getShippingCost,
-  getShippingMethod,
-  SHIPPING_METHODS,
   TAX_RATE,
-  type CartTotals,
   type Discount,
+  type OrderTotals,
   type ShippingMethod,
-  type ShippingMethodId,
 };

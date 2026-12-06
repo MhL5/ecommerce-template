@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProductRating } from "@/features/products/components/ProductRating";
 import type { Product } from "@/features/products/types";
 import { ReviewPrompt } from "@/features/reviews/components/ReviewPrompt";
-import type { ProductReviewSummary } from "@/features/reviews/hooks/use-reviews";
+import type { ProductReviewSummary } from "@/features/reviews/types";
 import { formatDate, pluralize } from "@/lib/format";
 import { type ReactNode, useState, useSyncExternalStore } from "react";
 
@@ -136,14 +136,14 @@ function ProductTabs({
                   <TableCell>{spec.value}</TableCell>
                 </TableRow>
               ))}
-              <TableRow>
-                <TableHead scope="row" className="w-48">
-                  SKU
-                </TableHead>
-                <TableCell className="font-mono">
-                  NS-{product.id.toUpperCase()}
-                </TableCell>
-              </TableRow>
+              {product.sku && !product.variants?.length && (
+                <TableRow>
+                  <TableHead scope="row" className="w-48">
+                    SKU
+                  </TableHead>
+                  <TableCell className="font-mono">{product.sku}</TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </TabsContent>

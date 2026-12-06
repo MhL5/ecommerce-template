@@ -23,13 +23,15 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
-import { STATUS_FLOW, setOrderStatus } from "@/features/orders/api/order-store";
+import { toastError } from "@/features/admin/utils/errors";
 import { OrderDetails } from "@/features/orders/components/OrderDetails";
 import {
   ORDER_STATUS_LABELS,
   OrderStatusBadge,
 } from "@/features/orders/components/OrderStatusBadge";
+import { useSetOrderStatus } from "@/features/orders/hooks/use-orders";
 import type { Order, OrderStatus } from "@/features/orders/types";
+import { STATUS_FLOW } from "@/features/orders/utils/status";
 import { formatDate } from "@/lib/format";
 import { useState } from "react";
 
@@ -38,7 +40,16 @@ const actionLabels: Partial<Record<OrderStatus, string>> = {
   delivered: "Mark as delivered",
 };
 
-function CancelButton({ order }: { order: Order }) {
+function CancelButton({
+  order,
+  pending,
+  onCancel,
+}: {
+  order: Order;
+  pending: boolean;
+  /** Resolves `true` once the order is cancelled. */
+  onCancel: () => Promise<boolean>;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
@@ -57,13 +68,9 @@ function CancelButton({ order }: { order: Order }) {
           <AlertDialogCancel>Keep order</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
-            onClick={() => {
-              setOrderStatus(order, "cancelled");
-              setOpen(false);
-              toast.add({
-                title: "Order cancelled",
-                description: order.number,
-              });
+            disabled={pending}
+            onClick={async () => {
+              if (await onCancel()) setOpen(false);
             }}
           >
             Cancel order
@@ -84,6 +91,28 @@ function OrderSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { setOrderStatus, isPending } = useSetOrderStatus();
+
+  /** Moves the order on; cancelling also restocks its items (server-side). */
+  async function moveTo(target: Order, next: OrderStatus) {
+    try {
+      await setOrderStatus(target.id, next);
+      toast.add(
+        next === "cancelled"
+          ? { title: "Order cancelled", description: target.number }
+          : {
+              type: "success",
+              title: `Marked as ${ORDER_STATUS_LABELS[next].toLowerCase()}`,
+              description: target.number,
+            },
+      );
+      return true;
+    } catch (error) {
+      toastError("Couldn’t update the order", error);
+      return false;
+    }
+  }
+
   return (
     <Sheet open={open && !!order} onOpenChange={onOpenChange}>
       <SheetContent className="w-full gap-0 sm:max-w-2xl">
@@ -122,18 +151,17 @@ function OrderSheet({
               ) : (
                 STATUS_FLOW[order.status].map((next) =>
                   next === "cancelled" ? (
-                    <CancelButton key={next} order={order} />
+                    <CancelButton
+                      key={next}
+                      order={order}
+                      pending={isPending}
+                      onCancel={() => moveTo(order, next)}
+                    />
                   ) : (
                     <Button
                       key={next}
-                      onClick={() => {
-                        setOrderStatus(order, next);
-                        toast.add({
-                          type: "success",
-                          title: `Marked as ${ORDER_STATUS_LABELS[next].toLowerCase()}`,
-                          description: order.number,
-                        });
-                      }}
+                      disabled={isPending}
+                      onClick={() => void moveTo(order, next)}
                     >
                       {actionLabels[next]}
                     </Button>

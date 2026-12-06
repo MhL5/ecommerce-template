@@ -1,4 +1,3 @@
-import type { NewProductInput } from "@/features/products/api/catalog-store";
 import type { CategoryId, Product } from "@/features/products/types";
 import { z } from "zod";
 
@@ -37,17 +36,7 @@ const productFormSchema = z
   .object({
     name: z.string().trim().min(3, { error: "Use at least 3 characters" }),
     brand: z.string().trim().min(2, { error: "Brand is required" }),
-    categoryId: z.enum(
-      [
-        "electronics",
-        "clothing",
-        "home-kitchen",
-        "sports-outdoors",
-        "beauty",
-        "accessories",
-      ],
-      { error: "Choose a category" },
-    ),
+    categoryId: z.string().min(1, { error: "Choose a category" }),
     price: money("Price"),
     compareAtPrice: z
       .string()
@@ -107,7 +96,8 @@ function toFormValues(product?: Product): ProductFormValues {
   return {
     name: product?.name ?? "",
     brand: product?.brand ?? "",
-    categoryId: product?.categoryId ?? "electronics",
+    // New products start without one; the form asks for it.
+    categoryId: product?.categoryId ?? "",
     price: centsToField(product?.price),
     compareAtPrice: centsToField(product?.compareAtPrice),
     stock: product ? String(product.stock) : "0",
@@ -118,15 +108,8 @@ function toFormValues(product?: Product): ProductFormValues {
   };
 }
 
-/** Shape for `createProduct` (new) — `compareAtPrice` omitted when empty. */
-function toNewProduct(data: ProductFormOutput): NewProductInput {
-  const { compareAtPrice, ...rest } = data;
-  return compareAtPrice === null ? rest : { ...rest, compareAtPrice };
-}
-
 export {
   toFormValues,
-  toNewProduct,
   validateProductForm,
   type ProductFormErrors,
   type ProductFormOutput,

@@ -40,24 +40,18 @@ import { TextField } from "@/components/ui/text-field";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import {
+  useCategories,
+  useProductActions,
+} from "@/features/admin/hooks/use-admin";
+import { toastError } from "@/features/admin/utils/errors";
+import {
   type ProductFormErrors,
   type ProductFormValues,
   toFormValues,
-  toNewProduct,
   validateProductForm,
 } from "@/features/admin/utils/product-form";
-import { getCategories } from "@/features/products/api";
-import {
-  createProduct,
-  updateProduct,
-} from "@/features/products/api/catalog-store";
 import type { CategoryId, Product } from "@/features/products/types";
 import { useState } from "react";
-
-const categoryItems = getCategories().map((category) => ({
-  value: category.id,
-  label: category.name,
-}));
 
 function MoneyField({
   name,
@@ -128,6 +122,12 @@ function ProductFormSheet({
     {},
   );
   const editing = product !== null;
+  const { createProduct, updateProduct } = useProductActions();
+  const [saving, setSaving] = useState(false);
+  const categoryItems = useCategories().map((category) => ({
+    value: category.id,
+    label: category.name,
+  }));
 
   function set<K extends keyof ProductFormValues>(
     key: K,
@@ -137,8 +137,9 @@ function ProductFormSheet({
     setErrors((previous) => ({ ...previous, [key]: undefined }));
   }
 
-  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
     const nextVariantErrors: Record<string, string> = {};
     const nextVariants = variants.map((variant) => {
       const raw = (variantStock[variant.id] ?? "").trim();
@@ -161,27 +162,45 @@ function ProductFormSheet({
       return;
     }
 
-    if (product) {
-      updateProduct(
-        product.id,
-        variants.length
-          ? { ...result.data, variants: nextVariants }
-          : result.data,
+    setSaving(true);
+    try {
+      if (product) {
+        // Variant products save stock per variant; the server sums it.
+        const { stock, ...fields } = result.data;
+        await updateProduct(
+          variants.length
+            ? {
+                id: product.id,
+                ...fields,
+                variantStock: nextVariants.map((variant) => ({
+                  id: variant.id,
+                  stock: variant.stock,
+                })),
+              }
+            : { id: product.id, ...fields, stock },
+        );
+        toast.add({
+          type: "success",
+          title: "Product updated",
+          description: result.data.name,
+        });
+      } else {
+        const created = await createProduct(result.data);
+        toast.add({
+          type: "success",
+          title: "Product created",
+          description: `${created.name} is now live in the shop.`,
+        });
+      }
+      onOpenChange(false);
+    } catch (error) {
+      toastError(
+        product ? "Couldn’t update the product" : "Couldn’t create the product",
+        error,
       );
-      toast.add({
-        type: "success",
-        title: "Product updated",
-        description: result.data.name,
-      });
-    } else {
-      const created = createProduct(toNewProduct(result.data));
-      toast.add({
-        type: "success",
-        title: "Product created",
-        description: `${created.name} is now live in the shop.`,
-      });
+    } finally {
+      setSaving(false);
     }
-    onOpenChange(false);
   }
 
   return (
@@ -191,8 +210,8 @@ function ProductFormSheet({
           <SheetTitle>{editing ? "Edit product" : "Add product"}</SheetTitle>
           <SheetDescription>
             {editing
-              ? `Changes apply to the shop straight away (saved in this browser).`
-              : "New products appear in the shop straight away (saved in this browser)."}
+              ? "Changes apply to the shop straight away."
+              : "New products appear in the shop straight away."}
           </SheetDescription>
         </SheetHeader>
         <form
@@ -228,13 +247,17 @@ function ProductFormSheet({
                   <FieldLabel htmlFor="product-category">Category</FieldLabel>
                   <Select
                     items={categoryItems}
-                    value={values.categoryId}
+                    value={values.categoryId || null}
                     onValueChange={(value) => {
                       if (value) set("categoryId", value as CategoryId);
                     }}
                   >
-                    <SelectTrigger id="product-category" className="w-full">
-                      <SelectValue />
+                    <SelectTrigger
+                      id="product-category"
+                      className="w-full"
+                      aria-invalid={!!errors.categoryId}
+                    >
+                      <SelectValue placeholder="Choose a category" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectGroup>
@@ -380,8 +403,8 @@ function ProductFormSheet({
             >
               Cancel
             </Button>
-            <Button type="submit">
-              {editing ? "Save changes" : "Create product"}
+            <Button type="submit" disabled={saving}>
+              {saving ? "Saving…" : editing ? "Save changes" : "Create product"}
             </Button>
           </SheetFooter>
         </form>

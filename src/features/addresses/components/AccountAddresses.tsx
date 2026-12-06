@@ -30,28 +30,41 @@ import {
 } from "@/components/ui/empty";
 import { toast } from "@/components/ui/toast";
 import { AccountOrdersSkeleton } from "@/features/account/components/AccountSkeleton";
-import {
-  deleteAddress,
-  setDefaultAddress,
-} from "@/features/addresses/api/address-store";
 import { AddressFormDialog } from "@/features/addresses/components/AddressFormDialog";
 import { AddressLines } from "@/features/addresses/components/AddressLines";
-import { useAddresses } from "@/features/addresses/hooks/use-addresses";
+import {
+  useAddressActions,
+  useAddresses,
+} from "@/features/addresses/hooks/use-addresses";
 import type { SavedAddress } from "@/features/addresses/types";
 import { useSession } from "@/features/auth/hooks/use-session";
-import type { PublicUser } from "@/features/auth/types";
 import { pluralize } from "@/lib/format";
 import { Add01Icon, Location01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 
+/** Shows a failed address change; the list is left as the server has it. */
+function toastError(title: string, error: unknown) {
+  toast.add({
+    type: "error",
+    title,
+    description:
+      error instanceof Error ? error.message : "Please try again in a moment.",
+  });
+}
+
 function AddressCard({
   address,
+  pending,
   onEdit,
+  onSetDefault,
   onDelete,
 }: {
   address: SavedAddress;
+  /** An address change is in flight, so the actions wait for it. */
+  pending: boolean;
   onEdit: () => void;
+  onSetDefault: () => void;
   onDelete: () => void;
 }) {
   return (
@@ -77,10 +90,8 @@ function AddressCard({
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => {
-              setDefaultAddress(address.userId, address.id);
-              toast.add({ title: "Default address updated" });
-            }}
+            disabled={pending}
+            onClick={onSetDefault}
           >
             Set as default
           </Button>
@@ -89,6 +100,7 @@ function AddressCard({
           size="sm"
           variant="ghost"
           className="ms-auto text-destructive"
+          disabled={pending}
           onClick={onDelete}
         >
           Delete
@@ -98,8 +110,8 @@ function AddressCard({
   );
 }
 
-function AddressBook({ user }: { user: PublicUser }) {
-  const { addresses } = useAddresses(user.id);
+function AddressBook({ addresses }: { addresses: SavedAddress[] }) {
+  const { deleteAddress, setDefaultAddress, isPending } = useAddressActions();
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<SavedAddress | undefined>();
   const [deleting, setDeleting] = useState<SavedAddress | null>(null);
@@ -110,6 +122,25 @@ function AddressBook({ user }: { user: PublicUser }) {
     setEditing(address);
     setFormKey((key) => key + 1);
     setFormOpen(true);
+  }
+
+  async function makeDefault(address: SavedAddress) {
+    try {
+      await setDefaultAddress(address.id);
+      toast.add({ title: "Default address updated" });
+    } catch (error) {
+      toastError("Couldn’t update your default address", error);
+    }
+  }
+
+  async function remove(address: SavedAddress) {
+    setDeleting(null);
+    try {
+      await deleteAddress(address.id);
+      toast.add({ title: "Address deleted" });
+    } catch (error) {
+      toastError("Couldn’t delete the address", error);
+    }
   }
 
   return (
@@ -151,7 +182,9 @@ function AddressBook({ user }: { user: PublicUser }) {
             <AddressCard
               key={address.id}
               address={address}
+              pending={isPending}
               onEdit={() => openForm(address)}
+              onSetDefault={() => makeDefault(address)}
               onDelete={() => setDeleting(address)}
             />
           ))}
@@ -160,7 +193,6 @@ function AddressBook({ user }: { user: PublicUser }) {
 
       <AddressFormDialog
         key={formKey}
-        userId={user.id}
         address={editing}
         open={formOpen}
         onOpenChange={setFormOpen}
@@ -183,9 +215,7 @@ function AddressBook({ user }: { user: PublicUser }) {
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
-                if (deleting) deleteAddress(deleting.id);
-                setDeleting(null);
-                toast.add({ title: "Address deleted" });
+                if (deleting) void remove(deleting);
               }}
             >
               Delete
@@ -199,8 +229,11 @@ function AddressBook({ user }: { user: PublicUser }) {
 
 function AccountAddresses() {
   const { user } = useSession();
-  if (!user) return <AccountOrdersSkeleton />;
-  return <AddressBook user={user} />;
+  const { addresses, hydrated } = useAddresses(!!user);
+  // AccountShell redirects signed-out visitors; show a skeleton meanwhile,
+  // and until the addresses have loaded.
+  if (!user || !hydrated) return <AccountOrdersSkeleton />;
+  return <AddressBook addresses={addresses} />;
 }
 
 export { AccountAddresses };

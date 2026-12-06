@@ -42,8 +42,10 @@ import {
   toFormValues,
   validateDiscountForm,
 } from "@/features/admin/utils/discount-form";
-import { saveDiscountCode } from "@/features/checkout/api/discount-store";
+import { toastError } from "@/features/admin/utils/errors";
+import { useDiscountActions } from "@/features/checkout/hooks/use-checkout";
 import type { DiscountCode, DiscountKind } from "@/features/checkout/types";
+import { ORPCError } from "@orpc/client";
 import { useState } from "react";
 
 const kindItems: { value: DiscountKind; label: string }[] = [
@@ -124,6 +126,7 @@ function DiscountFormSheet({
   );
   const [errors, setErrors] = useState<DiscountFormErrors>({});
   const editing = discount !== null;
+  const { saveDiscountCode, isPending } = useDiscountActions();
 
   function set<K extends keyof DiscountFormValues>(
     key: K,
@@ -133,8 +136,9 @@ function DiscountFormSheet({
     setErrors((previous) => ({ ...previous, [key]: undefined }));
   }
 
-  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isPending) return;
     const form = event.currentTarget;
     const focusFirstError = () =>
       requestAnimationFrame(() =>
@@ -148,18 +152,28 @@ function DiscountFormSheet({
       return;
     }
 
-    const saved = saveDiscountCode(result.data, discount?.id);
-    if (!saved.ok) {
-      setErrors({ code: saved.error });
-      focusFirstError();
-      return;
+    try {
+      const saved = await saveDiscountCode(result.data, discount?.id);
+      toast.add({
+        type: "success",
+        title: editing ? "Discount updated" : "Discount created",
+        description: saved.code,
+      });
+      onOpenChange(false);
+    } catch (error) {
+      // A duplicate code belongs next to the field, not in a toast.
+      if (error instanceof ORPCError && error.code === "CONFLICT") {
+        setErrors({ code: error.message });
+        focusFirstError();
+        return;
+      }
+      toastError(
+        editing
+          ? "Couldn’t update the discount"
+          : "Couldn’t create the discount",
+        error,
+      );
     }
-    toast.add({
-      type: "success",
-      title: editing ? "Discount updated" : "Discount created",
-      description: saved.code.code,
-    });
-    onOpenChange(false);
   }
 
   return (
@@ -168,7 +182,7 @@ function DiscountFormSheet({
         <SheetHeader className="border-b">
           <SheetTitle>{editing ? "Edit discount" : "Add discount"}</SheetTitle>
           <SheetDescription>
-            Codes work at checkout straight away (saved in this browser).
+            Codes work at checkout straight away.
           </SheetDescription>
         </SheetHeader>
         <form
@@ -308,8 +322,12 @@ function DiscountFormSheet({
             >
               Cancel
             </Button>
-            <Button type="submit">
-              {editing ? "Save changes" : "Create discount"}
+            <Button type="submit" disabled={isPending}>
+              {isPending
+                ? "Saving…"
+                : editing
+                  ? "Save changes"
+                  : "Create discount"}
             </Button>
           </SheetFooter>
         </form>

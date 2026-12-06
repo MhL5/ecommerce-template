@@ -7,9 +7,10 @@ import { useEffect } from "react";
 type AuthStatus = "loading" | "authorized" | "forbidden";
 
 /**
- * Client-side gate for pages that need a session. There's no server session
- * in this mock, so this is UX only: signed-out visitors are sent to /login
- * with a return URL, and a user without `role` gets `"forbidden"`.
+ * Client-side gate for pages that need a session. This is UX only (the API
+ * checks the Better Auth session itself): once the session has loaded,
+ * signed-out visitors are sent to /login with a return URL, and a user
+ * without `role` gets `"forbidden"`.
  *
  * Layouts using this must still render their `children` (pages show their
  * own skeleton while `status` is `"loading"`), otherwise Next can't

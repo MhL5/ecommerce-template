@@ -2,12 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   InputGroup,
   InputGroupAddon,
@@ -15,13 +10,8 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import type { Discount } from "@/features/cart/utils/totals";
-import { useDiscountCodes } from "@/features/checkout/api/discount-store";
-import {
-  countDiscountUses,
-  getDiscountStatus,
-  lookupDiscount,
-} from "@/features/checkout/utils/discounts";
-import { useAllOrders } from "@/features/orders/hooks/use-orders";
+import { useValidateDiscount } from "@/features/checkout/hooks/use-checkout";
+import { errorMessage } from "@/lib/errorMessage";
 import { Cancel01Icon, DiscountTag01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
@@ -33,8 +23,9 @@ type DiscountCodeFieldProps = {
 };
 
 /**
- * Promo code entry. It lives inside the checkout form, so the input has no
- * `name` and Enter applies the code instead of submitting the order.
+ * Promo code entry, checked by the server. It lives inside the checkout form,
+ * so the input has no `name` and Enter applies the code instead of submitting
+ * the order. The order is re-validated when it's placed.
  */
 function DiscountCodeField({
   applied,
@@ -43,23 +34,21 @@ function DiscountCodeField({
 }: DiscountCodeFieldProps) {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const codes = useDiscountCodes();
-  const { orders } = useAllOrders();
-  const uses = countDiscountUses(orders);
-  // Only rendered after hydration (inside the checkout form), so reading the
-  // clock here can't cause a hydration mismatch.
-  const [now] = useState(() => Date.now());
-  const suggestions = codes
-    .filter(
-      (code) =>
-        !code.minSubtotal &&
-        getDiscountStatus(code, uses.get(code.code) ?? 0, now) === "active",
-    )
-    .slice(0, 3)
-    .map((code) => code.code);
+  const { validateDiscount, isPending } = useValidateDiscount();
 
-  function apply() {
-    const result = lookupDiscount(value, subtotal, codes, uses, now);
+  async function apply() {
+    if (isPending) return;
+    if (!value.trim()) {
+      setError("Enter a code");
+      return;
+    }
+    let result;
+    try {
+      result = await validateDiscount(value, subtotal);
+    } catch (error) {
+      setError(errorMessage(error, "Couldn’t check that code"));
+      return;
+    }
     if (!result.ok) {
       setError(result.error);
       return;
@@ -111,23 +100,21 @@ function DiscountCodeField({
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               event.preventDefault();
-              apply();
+              void apply();
             }
           }}
         />
         <InputGroupAddon align="inline-end">
-          <InputGroupButton variant="secondary" onClick={apply}>
+          <InputGroupButton
+            variant="secondary"
+            disabled={isPending}
+            onClick={() => void apply()}
+          >
             Apply
           </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>
-      {error ? (
-        <FieldError>{error}</FieldError>
-      ) : (
-        suggestions.length > 0 && (
-          <FieldDescription>Try {suggestions.join(" or ")}.</FieldDescription>
-        )
-      )}
+      {error && <FieldError>{error}</FieldError>}
     </Field>
   );
 }

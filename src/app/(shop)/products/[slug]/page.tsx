@@ -1,23 +1,25 @@
 import { PageContainer } from "@/features/layout/components/PageContainer";
-import { getProductBySlug, getProducts } from "@/features/products/api";
 import { ProductDetail } from "@/features/products/components/detail/ProductDetail";
 import { ProductDetailSkeleton } from "@/features/products/components/detail/ProductDetailSkeleton";
+import {
+  getProductBySlug,
+  getProducts,
+} from "@/features/products/server/queries";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
 type Params = PageProps<"/products/[slug]">["params"];
 
-export function generateStaticParams() {
-  return getProducts().map((product) => ({ slug: product.slug }));
+/** Products that exist at build time are prerendered; newer ones render on first visit. */
+export async function generateStaticParams() {
+  return (await getProducts()).map((product) => ({ slug: product.slug }));
 }
 
 export async function generateMetadata({
   params,
 }: PageProps<"/products/[slug]">): Promise<Metadata> {
-  const product = getProductBySlug((await params).slug);
-  // Admin-created products only exist in the browser; the page sets its own
-  // <title> for those once it renders.
-  if (!product) return { title: "Product" };
+  const product = await getProductBySlug((await params).slug);
+  if (!product) return { title: "Product not found" };
 
   return {
     title: product.name,

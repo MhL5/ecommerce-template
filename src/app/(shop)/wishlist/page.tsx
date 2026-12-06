@@ -10,7 +10,7 @@ export default function WishlistPage() {
       <header className="flex flex-col gap-1">
         <h1 className="text-3xl font-semibold tracking-tight">Wishlist</h1>
         <p className="text-muted-foreground">
-          Products you’ve saved. Stored in this browser — no account needed.
+          Products you’ve saved to your account.
         </p>
       </header>
       <WishlistView />

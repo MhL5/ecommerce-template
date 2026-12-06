@@ -57,8 +57,8 @@ function OrderConfirmation() {
           </EmptyMedia>
           <EmptyTitle>We couldn’t find that order</EmptyTitle>
           <EmptyDescription>
-            Orders are saved in this browser only. If you placed it on another
-            device or cleared your data, it won’t show up here.
+            The link may be wrong, or the order belongs to another account.
+            Sign in to see your order history.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent className="flex-row justify-center">

@@ -2,14 +2,18 @@
 
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { useSession } from "@/features/auth/hooks/use-session";
+import { loginHref } from "@/features/auth/utils/redirect";
 import type { Product } from "@/features/products/types";
-import { toggleWishlist } from "@/features/wishlist/api/wishlist-store";
-import { useIsWishlisted } from "@/features/wishlist/hooks/use-wishlist";
-import { useHydrated } from "@/hooks/use-hydrated";
+import {
+  useIsWishlisted,
+  useToggleWishlist,
+} from "@/features/wishlist/hooks/use-wishlist";
+import { errorMessage } from "@/lib/errorMessage";
 import { cn } from "@/lib/utils";
 import { FavouriteIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 type WishlistButtonProps = {
   product: Pick<Product, "id" | "name">;
@@ -24,11 +28,33 @@ function WishlistButton({
   className,
 }: WishlistButtonProps) {
   const router = useRouter();
-  const hydrated = useHydrated();
-  const saved = useIsWishlisted(product.id) && hydrated;
+  const pathname = usePathname();
+  const { user, hydrated: sessionLoaded } = useSession();
+  const { toggleWishlist, isPending } = useToggleWishlist();
+  const saved = useIsWishlisted(product.id);
+  const hydrated = sessionLoaded && !isPending;
 
-  function onClick() {
-    const nowSaved = toggleWishlist(product.id);
+  /** The wishlist belongs to an account; visitors are asked to sign in first. */
+  async function onClick() {
+    if (!user) {
+      toast.add({
+        title: "Sign in to save products",
+        description: "Your wishlist is kept with your account.",
+      });
+      router.push(loginHref(pathname));
+      return;
+    }
+    let nowSaved: boolean;
+    try {
+      nowSaved = await toggleWishlist(product.id);
+    } catch (error) {
+      toast.add({
+        type: "error",
+        title: "Couldn’t update your wishlist",
+        description: errorMessage(error),
+      });
+      return;
+    }
     toast.add({
       title: nowSaved ? "Saved to wishlist" : "Removed from wishlist",
       description: product.name,

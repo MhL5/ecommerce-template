@@ -1,24 +1,68 @@
-import { useCatalog } from "@/features/products/api/catalog-store";
-import type { Product } from "@/features/products/types";
-import { wishlistStore } from "@/features/wishlist/api/wishlist-store";
-import { useHydrated } from "@/hooks/use-hydrated";
+import { useSession } from "@/features/auth/hooks/use-session";
+import { orpc } from "@/lib/orpc/orpc";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-/** Saved products (deleted ones drop out), newest first. */
+/**
+ * Saved products, newest first. The wishlist belongs to an account, so it's
+ * empty (and `signedIn` false) for visitors.
+ */
 function useWishlist() {
-  const { productIds } = wishlistStore.useStore();
-  const catalog = useCatalog();
-  const hydrated = useHydrated();
+  const { user, hydrated: sessionLoaded } = useSession();
+  const { data, isSuccess } = useQuery(
+    orpc.wishlist.list.queryOptions({ enabled: !!user }),
+  );
+  const products = data ?? [];
+  return {
+    products,
+    count: products.length,
+    signedIn: !!user,
+    hydrated: sessionLoaded && (!user || isSuccess),
+  };
+}
 
-  const products = productIds.flatMap((id) => {
-    const product = catalog.find((entry) => entry.id === id);
-    return product ? [product] : [];
-  }) satisfies Product[];
-
-  return { products, count: products.length, hydrated };
+function useWishlistIds() {
+  const { user } = useSession();
+  const { data } = useQuery(
+    orpc.wishlist.ids.queryOptions({ enabled: !!user }),
+  );
+  return data ?? [];
 }
 
 function useIsWishlisted(productId: string) {
-  return wishlistStore.useStore().productIds.includes(productId);
+  return useWishlistIds().includes(productId);
 }
 
-export { useIsWishlisted, useWishlist };
+/** Adds or removes a product; resolves to whether it's saved afterwards. */
+function useToggleWishlist() {
+  const queryClient = useQueryClient();
+  const mutation = useMutation(
+    orpc.wishlist.toggle.mutationOptions({
+      onSuccess: () =>
+        queryClient.invalidateQueries({ queryKey: orpc.wishlist.key() }),
+    }),
+  );
+  return {
+    toggleWishlist: async (productId: string) =>
+      (await mutation.mutateAsync({ productId })).saved,
+    isPending: mutation.isPending,
+  };
+}
+
+function useClearWishlist() {
+  const queryClient = useQueryClient();
+  const mutation = useMutation(
+    orpc.wishlist.clear.mutationOptions({
+      onSuccess: () =>
+        queryClient.invalidateQueries({ queryKey: orpc.wishlist.key() }),
+    }),
+  );
+  return () => mutation.mutateAsync();
+}
+
+export {
+  useClearWishlist,
+  useIsWishlisted,
+  useToggleWishlist,
+  useWishlist,
+  useWishlistIds,
+};

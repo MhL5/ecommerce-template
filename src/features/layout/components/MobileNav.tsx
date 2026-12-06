@@ -15,7 +15,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
-import { logout } from "@/features/auth/api/auth-store";
+import { useAuthActions } from "@/features/auth/hooks/use-auth-actions";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { initials } from "@/features/auth/utils/initials";
 import { HeaderSearch } from "@/features/layout/components/HeaderSearch";
@@ -64,6 +64,7 @@ function NavLinks({ label, links }: { label: string; links: NavLink[] }) {
 function MobileNav() {
   const [open, setOpen] = useState(false);
   const { user, hydrated, isAdmin } = useSession();
+  const { logout } = useAuthActions();
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -128,9 +129,9 @@ function MobileNav() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  logout();
+                onClick={async () => {
                   setOpen(false);
+                  await logout();
                   toast.add({ title: "Signed out" });
                 }}
               >

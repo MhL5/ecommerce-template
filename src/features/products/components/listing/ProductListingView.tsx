@@ -1,13 +1,5 @@
 "use client";
 
-import {
-  getBrands,
-  getCategories,
-  getPriceBounds,
-  getProductFacets,
-  queryProducts,
-} from "@/features/products/api";
-import { useCatalog } from "@/features/products/api/catalog-store";
 import { ProductGrid } from "@/features/products/components/ProductGrid";
 import { ActiveFilters } from "@/features/products/components/listing/ActiveFilters";
 import { MobileFilters } from "@/features/products/components/listing/MobileFilters";
@@ -22,40 +14,19 @@ import { ProductSearch } from "@/features/products/components/listing/ProductSea
 import { ProductSortSelect } from "@/features/products/components/listing/ProductSortSelect";
 import { ResultsSummary } from "@/features/products/components/listing/ResultsSummary";
 import { useProductQuery } from "@/features/products/hooks/use-product-query";
-import type {
-  CategoryId,
-  Product,
-  ProductQuery,
-} from "@/features/products/types";
+import type { ProductQueryResult } from "@/features/products/types";
 
-function getFilterOptions(
-  query: ProductQuery,
-  catalog: Product[],
-): FilterOptions {
-  const facets = getProductFacets(query, catalog);
-  const bounds = getPriceBounds(catalog);
+type ProductListingViewProps = {
+  /** The page of results the server computed for the URL's query. */
+  result: ProductQueryResult;
+  options: FilterOptions;
+};
 
-  return {
-    categories: getCategories().map(({ id, name }) => ({ id, name })),
-    brands: getBrands(catalog),
-    categoryCounts: Object.fromEntries(facets.categories),
-    brandCounts: Object.fromEntries(facets.brands),
-    // Whole $50 steps keep the slider labels tidy.
-    priceRange: {
-      min: 0,
-      max: Math.ceil(bounds.max / 5000) * 5000,
-    },
-  };
-}
-
-function ProductListingView() {
+function ProductListingView({ result, options }: ProductListingViewProps) {
   const { query } = useProductQuery();
-  const catalog = useCatalog();
-  const result = queryProducts(query, catalog);
-  const options = getFilterOptions(query, catalog);
   const categoryNames = Object.fromEntries(
     options.categories.map(({ id, name }) => [id, name]),
-  ) as Record<CategoryId, string>;
+  );
 
   return (
     <div className="grid gap-8 lg:grid-cols-[15rem_1fr]">
