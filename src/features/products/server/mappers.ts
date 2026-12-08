@@ -87,6 +87,10 @@ function toProduct(row: ProductRow): Product {
       ),
     }));
     product.variants = row.variants.map((variant) => ({
+      price: variant.price,
+      ...(variant.compareAtPrice != null
+        ? { compareAtPrice: variant.compareAtPrice }
+        : {}),
       id: variant.id,
       title: variant.title,
       values: row.options.map(
