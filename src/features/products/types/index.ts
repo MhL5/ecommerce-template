@@ -34,6 +34,10 @@ type ProductVariant = {
   values: string[];
   sku: string;
   stock: number;
+  /** Price in integer cents. */
+  price: number;
+  /** Original price in cents when this variant is on sale. */
+  compareAtPrice?: number;
 };
 
 /** A product as the shop shows it, built from the catalogue tables. */

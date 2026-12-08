@@ -1,6 +1,7 @@
 "use client";
 
 import { AddToCartForm } from "@/features/cart/components/AddToCartForm";
+import { ProductPrice } from "@/features/products/components/ProductPrice";
 import { VariantPicker } from "@/features/products/components/detail/VariantPicker";
 import type { Product, ProductVariant } from "@/features/products/types";
 import { findVariant, hasVariants } from "@/features/products/utils/product";
@@ -37,6 +38,7 @@ function VariantPurchase({
 
   return (
     <div className="flex flex-col gap-5">
+      <ProductPrice product={selected} size="lg" />
       <VariantPicker
         options={options}
         variants={variants}
