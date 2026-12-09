@@ -9,6 +9,8 @@ type DiscountCode = Discount & {
   endsAt: string | null;
   /** Total redemptions allowed across all customers. */
   usageLimit: number | null;
+  /** Redemptions allowed per Customer or Guest; cancelled orders don't count. */
+  usageLimitPerCustomer: number | null;
   /** Redemptions so far (orders that used it and weren't cancelled). */
   usedCount: number;
   isActive: boolean;

@@ -11,7 +11,7 @@ pnpm db:seed     # demo catalogue, accounts and order history
 pnpm dev
 ```
 
-Then open http://localhost:3000. Use `pnpm build` for a production build and `pnpm lint` to lint. The repo requires pnpm, so `npm run …` is rejected by `devEngines`.
+Then open http://localhost:3000. Use `pnpm build` for a production build, `pnpm lint` to lint, `pnpm test` for unit tests and `pnpm test:integration` for database tests (see [docs/testing.md](docs/testing.md)). The repo requires pnpm, so `npm run …` is rejected by `devEngines`.
 
 ## What's in it
 

@@ -297,6 +297,18 @@ function DiscountFormSheet({
                 error={errors.usageLimit}
                 description="Optional. Total orders that can use it; cancelled orders don’t count."
               />
+              <TextField
+                name="usageLimitPerCustomer"
+                idPrefix="discount"
+                label="Limit per customer"
+                inputMode="numeric"
+                value={values.usageLimitPerCustomer}
+                onChange={(event) =>
+                  set("usageLimitPerCustomer", event.target.value)
+                }
+                error={errors.usageLimitPerCustomer}
+                description="Optional. Orders each customer can use it on, counted by account or, for guests, by email; cancelled orders don’t count."
+              />
               <Field orientation="horizontal">
                 <FieldContent>
                   <FieldLabel htmlFor="discount-active">Active</FieldLabel>

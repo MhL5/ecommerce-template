@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest",
+    "test:integration": "vitest run --config vitest.integration.config.mts",
     "postinstall": "prisma generate",
     "prebuild": "prisma generate",
     "db:generate": "prisma generate",

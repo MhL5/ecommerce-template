@@ -10,14 +10,17 @@ function useShippingMethods() {
   return { methods: data ?? [], hydrated: isSuccess };
 }
 
-/** Checks a promo code against a subtotal; resolves to `{ ok, discount | error }`. */
+/**
+ * Checks a promo code against a subtotal and the shopper's past uses (a Guest
+ * by `email`); resolves to `{ ok, discount | error }`.
+ */
 function useValidateDiscount() {
   const mutation = useMutation(
     orpc.checkout.validateDiscount.mutationOptions(),
   );
   return {
-    validateDiscount: (code: string, subtotal: number) =>
-      mutation.mutateAsync({ code, subtotal }),
+    validateDiscount: (code: string, subtotal: number, email?: string) =>
+      mutation.mutateAsync({ code, subtotal, ...(email ? { email } : {}) }),
     isPending: mutation.isPending,
   };
 }
