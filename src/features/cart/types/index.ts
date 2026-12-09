@@ -14,9 +14,9 @@ type CartLine = CartLineKey & {
 type CartItem = CartLine & {
   product: Product;
   variant?: ProductVariant;
-  /** The variant's current price, in cents. */
+  /** The variant's current price, in Toman. */
   unitPrice: number;
-  /** `unitPrice * quantity`, in cents. */
+  /** `unitPrice * quantity`, in Toman. */
   lineTotal: number;
 };
 
@@ -25,7 +25,7 @@ type Cart = {
   items: CartItem[];
   /** Units across all lines. */
   count: number;
-  /** Cents. */
+  /** Toman. */
   subtotal: number;
 };
 

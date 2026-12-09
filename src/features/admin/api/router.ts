@@ -19,15 +19,15 @@ import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
 const id = z.object({ id: z.uuid() });
-const cents = z.number().int().nonnegative();
+const toman = z.number().int().nonnegative();
 
 const productFields = z.object({
   name: z.string().trim().min(3).max(120),
   brand: z.string().trim().min(2).max(60),
   categoryId: z.string().min(1),
   description: z.string().trim().min(20),
-  price: cents.positive(),
-  compareAtPrice: cents.nullable(),
+  price: toman.positive(),
+  compareAtPrice: toman.nullable(),
   stock: z.number().int().nonnegative(),
   featured: z.boolean(),
   tags: z.array(z.string().trim().toLowerCase().min(1)).max(20),
@@ -66,7 +66,7 @@ const discountFields = z.object({
   description: z.string().trim().min(3),
   kind: z.enum(["percent", "fixed", "free-shipping"]),
   value: z.number().int().nonnegative(),
-  minSubtotal: cents.optional(),
+  minSubtotal: toman.optional(),
   startsAt: day,
   endsAt: day,
   usageLimit: z.number().int().positive().nullable(),

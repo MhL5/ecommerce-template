@@ -5,7 +5,7 @@
 // shipping method never changes an old order.
 
 /// - `percent`: `value` is a percentage of the subtotal (10 = 10%)
-/// - `fixed`: `value` is cents off the subtotal
+/// - `fixed`: `value` is Toman off the subtotal
 /// - `free_shipping`: shipping costs nothing; `value` is ignored
 enum DiscountKind {
   percent
@@ -25,7 +25,7 @@ model Discount {
   description           String               @default("")
   kind                  DiscountKind
   value                 Int                  @default(0)
-  /// Minimum subtotal in cents for the code to apply.
+  /// Minimum subtotal in Toman for the code to apply.
   minSubtotal           Int?                 @map("min_subtotal")
   startsAt              DateTime?            @map("starts_at") @db.Timestamptz
   endsAt                DateTime?            @map("ends_at") @db.Timestamptz
@@ -50,9 +50,9 @@ model ShippingMethod {
   code             String   @unique
   name             String
   description      String?
-  /// Price in integer cents.
+  /// Price in integer Toman.
   price            Int
-  /// Subtotal in cents at or above which shipping is free.
+  /// Subtotal in Toman at or above which shipping is free.
   freeOverSubtotal Int?     @map("free_over_subtotal")
   minDeliveryDays  Int?     @map("min_delivery_days")
   maxDeliveryDays  Int?     @map("max_delivery_days")

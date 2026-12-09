@@ -134,7 +134,6 @@ async function placeOrder(input: PlaceOrderInput, userId: string | null) {
         subtotal: totals.subtotal,
         discountTotal: totals.discount,
         shippingTotal: totals.shipping,
-        taxTotal: totals.tax,
         total: totals.total,
         discountId,
         discountCode: discount?.code ?? null,

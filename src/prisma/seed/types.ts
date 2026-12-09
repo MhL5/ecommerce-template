@@ -43,7 +43,7 @@ type Product = {
   description: string;
   highlights: string[];
   specs: ProductSpec[];
-  /** Cents. */
+  /** Toman. */
   price: number;
   compareAtPrice?: number;
   rating: number;
@@ -91,7 +91,7 @@ type User = {
 type Discount = {
   code: string;
   kind: "percent" | "fixed" | "free-shipping";
-  /** Percent (10 = 10%) or cents, depending on `kind`. */
+  /** Percent (10 = 10%) or Toman, depending on `kind`. */
   value: number;
   minSubtotal?: number;
   description: string;
@@ -110,9 +110,9 @@ type ShippingMethod = {
   code: "standard" | "express";
   name: string;
   description: string;
-  /** Cents. */
+  /** Toman. */
   price: number;
-  /** Subtotal in cents at or above which this method is free. */
+  /** Subtotal in Toman at or above which this method is free. */
   freeOverSubtotal: number | null;
   minDeliveryDays: number;
   maxDeliveryDays: number;
@@ -127,7 +127,7 @@ type OrderItem = {
   name: string;
   brand: string;
   image: string;
-  /** Unit price in cents. */
+  /** Unit price in Toman. */
   price: number;
   quantity: number;
 };
@@ -158,7 +158,6 @@ type Order = {
     subtotal: number;
     discount: number;
     shipping: number;
-    tax: number;
     total: number;
   };
   discountCode?: string;

@@ -27,7 +27,7 @@ const statusErrors: Record<Exclude<DiscountStatus, "active">, string> = {
   "used-up": "That code has been fully redeemed",
 };
 
-/** Validates a code (already looked up, or `undefined`) against the subtotal in cents. */
+/** Validates a code (already looked up, or `undefined`) against the subtotal in Toman. */
 function lookupDiscount(
   rawCode: string,
   subtotal: number,
@@ -62,7 +62,7 @@ function toDiscount(code: DiscountCode): Discount {
   return discount;
 }
 
-/** e.g. "10% off", "$20.00 off", "Free shipping". */
+/** e.g. "10% off", "۵۰۰٬۰۰۰ تومان off", "Free shipping". */
 function describeDiscountValue(code: Discount) {
   if (code.kind === "percent") return `${code.value}% off`;
   if (code.kind === "fixed") return `${formatPrice(code.value)} off`;

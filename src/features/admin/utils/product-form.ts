@@ -1,7 +1,7 @@
 import type { CategoryId, Product } from "@/features/products/types";
 import { z } from "zod";
 
-/** Form fields as typed (strings); converted to cents/arrays on success. */
+/** Form fields as typed (strings); converted to Toman/arrays on success. */
 type ProductFormValues = {
   name: string;
   brand: string;
@@ -20,11 +20,11 @@ const money = (label: string) =>
     .string()
     .trim()
     .min(1, { error: `${label} is required` })
-    .refine((value) => /^\d+(\.\d{1,2})?$/.test(value), {
-      error: "Use a number like 49 or 49.99",
+    .refine((value) => /^\d+$/.test(value), {
+      error: "Whole Toman, like 450000",
     })
-    .transform((value) => Math.round(Number(value) * 100))
-    .refine((cents) => cents > 0, { error: `${label} must be above $0` });
+    .transform(Number)
+    .refine((toman) => toman > 0, { error: `${label} must be above 0` });
 
 const lines = (value: string, separator: RegExp) =>
   value
@@ -41,12 +41,10 @@ const productFormSchema = z
     compareAtPrice: z
       .string()
       .trim()
-      .refine((value) => value === "" || /^\d+(\.\d{1,2})?$/.test(value), {
-        error: "Use a number like 59.99, or leave empty",
+      .refine((value) => value === "" || /^\d+$/.test(value), {
+        error: "Whole Toman, like 590000, or leave empty",
       })
-      .transform((value) =>
-        value === "" ? null : Math.round(Number(value) * 100),
-      ),
+      .transform((value) => (value === "" ? null : Number(value))),
     stock: z
       .string()
       .trim()
@@ -89,8 +87,8 @@ function validateProductForm(
   return { success: false, errors };
 }
 
-const centsToField = (cents: number | undefined) =>
-  cents === undefined ? "" : (cents / 100).toFixed(2).replace(/\.00$/, "");
+const tomanToField = (toman: number | undefined) =>
+  toman === undefined ? "" : String(toman);
 
 function toFormValues(product?: Product): ProductFormValues {
   return {
@@ -98,8 +96,8 @@ function toFormValues(product?: Product): ProductFormValues {
     brand: product?.brand ?? "",
     // New products start without one; the form asks for it.
     categoryId: product?.categoryId ?? "",
-    price: centsToField(product?.price),
-    compareAtPrice: centsToField(product?.compareAtPrice),
+    price: tomanToField(product?.price),
+    compareAtPrice: tomanToField(product?.compareAtPrice),
     stock: product ? String(product.stock) : "0",
     description: product?.description ?? "",
     highlights: product?.highlights.join("\n") ?? "",
