@@ -126,17 +126,12 @@ function AddressFormDialog({
                   defaultValue={address?.label}
                   error={errors.label}
                 />
-                <TextField
-                  name="phone"
-                  idPrefix="address"
-                  label="Phone (optional)"
-                  type="tel"
-                  autoComplete="tel"
-                  defaultValue={address?.phone}
-                  error={errors.phone}
-                />
               </div>
-              <AddressFields errors={errors} defaults={address ?? {}} />
+              <AddressFields
+                idPrefix="address"
+                errors={errors}
+                defaults={address ?? {}}
+              />
             </FieldGroup>
           </ScrollArea>
           <DialogFooter>

@@ -71,7 +71,7 @@ function AddressCard({
     <Card size="sm">
       <CardHeader>
         <CardTitle className="truncate">
-          {address.label || `${address.firstName} ${address.lastName}`}
+          {address.label || address.recipientName}
         </CardTitle>
         {address.isDefault && (
           <CardAction>
@@ -80,7 +80,7 @@ function AddressCard({
         )}
       </CardHeader>
       <CardContent className="text-sm leading-relaxed">
-        <AddressLines address={address} showPhone />
+        <AddressLines address={address} />
       </CardContent>
       <CardFooter className="mt-auto flex-wrap gap-2">
         <Button size="sm" variant="outline" onClick={onEdit}>

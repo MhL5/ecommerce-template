@@ -1,3 +1,8 @@
+import {
+  normalizeIranMobile,
+  normalizeIranPostalCode,
+  normalizeIranProvince,
+} from "@/lib/iran";
 import { z } from "zod";
 
 /** Luhn checksum, so obviously mistyped card numbers are caught. */
@@ -29,9 +34,24 @@ function isFutureExpiry(value: string, now = new Date()) {
 
 const required = (label: string) =>
   z
-    .string()
+    .string({ error: `${label} is required` })
     .trim()
     .min(1, { error: `${label} is required` });
+
+/** A required field stored in the form `normalize` returns; `null` means invalid. */
+const normalized = (
+  label: string,
+  normalize: (value: string) => string | null,
+  error: string,
+) =>
+  required(label).transform((value, ctx) => {
+    const result = normalize(value);
+    if (result === null) {
+      ctx.issues.push({ code: "custom", message: error, input: value });
+      return z.NEVER;
+    }
+    return result;
+  });
 
 const checkoutSchema = z.object({
   email: z
@@ -39,27 +59,21 @@ const checkoutSchema = z.object({
     .trim()
     .min(1, { error: "Email is required" })
     .pipe(z.email({ error: "Enter a valid email address" })),
-  phone: z
-    .string()
-    .trim()
-    .refine((value) => value === "" || /^[+\d][\d\s().-]{6,}$/.test(value), {
-      error: "Enter a valid phone number",
-    }),
 
-  firstName: required("First name"),
-  lastName: required("Last name"),
-  address1: required("Address"),
-  address2: z.string().trim(),
+  recipientName: required("Recipient name"),
+  recipientMobile: normalized(
+    "Recipient mobile",
+    normalizeIranMobile,
+    "Enter a mobile number like 0912 345 6789",
+  ),
+  province: normalized("Province", normalizeIranProvince, "Choose a province"),
   city: required("City"),
-  region: required("State / region"),
-  postalCode: z
-    .string()
-    .trim()
-    .min(1, { error: "Postal code is required" })
-    .regex(/^[A-Za-z0-9][A-Za-z0-9\s-]{2,9}$/, {
-      error: "Enter a valid postal code",
-    }),
-  country: required("Country"),
+  streetAddress: required("Street address"),
+  postalCode: normalized(
+    "Postal code",
+    normalizeIranPostalCode,
+    "Enter the 10-digit postal code",
+  ),
 
   shippingMethod: z
     .string({ error: "Choose a shipping method" })
@@ -139,15 +153,12 @@ function toPlaceOrderInput(
 ): PlaceOrderInput {
   return {
     email: values.email,
-    phone: values.phone,
-    firstName: values.firstName,
-    lastName: values.lastName,
-    address1: values.address1,
-    address2: values.address2,
+    recipientName: values.recipientName,
+    recipientMobile: values.recipientMobile,
+    province: values.province,
     city: values.city,
-    region: values.region,
+    streetAddress: values.streetAddress,
     postalCode: values.postalCode,
-    country: values.country,
     shippingMethod: values.shippingMethod,
     card: {
       brand: cardBrand(values.cardNumber),

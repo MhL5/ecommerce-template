@@ -117,11 +117,10 @@ function CheckoutForm() {
     activeDiscount,
   );
   const freeShippingThreshold = getFreeShippingThreshold(methods);
-  const [firstName = "", ...rest] = (user?.name ?? "").split(" ");
   const addressId = pickedAddressId ?? addresses[0]?.id ?? NEW_ADDRESS;
   const savedAddress = addresses.find((entry) => entry.id === addressId);
   const defaults = {
-    ...(user ? { email: user.email, firstName, lastName: rest.join(" ") } : {}),
+    ...(user ? { email: user.email, recipientName: user.name } : {}),
     ...savedAddress,
   };
   const canSaveAddress = !!user && !savedAddress;
@@ -152,15 +151,12 @@ function CheckoutForm() {
 
   async function placeOrder(values: CheckoutValues) {
     const shippingAddress = {
-      firstName: values.firstName,
-      lastName: values.lastName,
-      address1: values.address1,
-      address2: values.address2,
+      recipientName: values.recipientName,
+      recipientMobile: values.recipientMobile,
+      province: values.province,
       city: values.city,
-      region: values.region,
+      streetAddress: values.streetAddress,
       postalCode: values.postalCode,
-      country: values.country,
-      phone: values.phone,
     };
 
     let orderId: string;

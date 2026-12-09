@@ -239,10 +239,7 @@ function Dashboard() {
                         {order.number}
                       </Link>
                     </TableCell>
-                    <TableCell>
-                      {order.shippingAddress.firstName}{" "}
-                      {order.shippingAddress.lastName}
-                    </TableCell>
+                    <TableCell>{order.shippingAddress.recipientName}</TableCell>
                     <TableCell className="text-muted-foreground">
                       {formatDate(order.createdAt)}
                     </TableCell>

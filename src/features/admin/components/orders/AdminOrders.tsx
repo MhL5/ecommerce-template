@@ -55,8 +55,8 @@ function matches(order: Order, search: string) {
   const haystack = [
     order.number,
     order.email,
-    order.shippingAddress.firstName,
-    order.shippingAddress.lastName,
+    order.shippingAddress.recipientName,
+    order.shippingAddress.recipientMobile,
     order.discountCode ?? "",
   ]
     .join(" ")
@@ -204,10 +204,7 @@ function AdminOrders() {
                     </TableCell>
                     <TableCell>
                       <span className="flex flex-col">
-                        <span>
-                          {order.shippingAddress.firstName}{" "}
-                          {order.shippingAddress.lastName}
-                        </span>
+                        <span>{order.shippingAddress.recipientName}</span>
                         <span className="text-xs text-muted-foreground">
                           {order.email}
                           {order.userId ? "" : " · guest"}

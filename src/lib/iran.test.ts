@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  IRAN_PROVINCES,
   normalizeIranMobile,
   normalizeIranPostalCode,
+  normalizeIranProvince,
   toLatinDigits,
 } from "./iran";
 
@@ -40,5 +42,26 @@ describe("normalizeIranPostalCode", () => {
 
   it("rejects other lengths", () => {
     expect(normalizeIranPostalCode("123456789")).toBeNull();
+  });
+});
+
+describe("IRAN_PROVINCES", () => {
+  it("lists all 31 provinces once", () => {
+    expect(new Set(IRAN_PROVINCES).size).toBe(31);
+  });
+});
+
+describe("normalizeIranProvince", () => {
+  it("accepts a listed province with stray spaces", () => {
+    expect(normalizeIranProvince("  خراسان   رضوی ")).toBe("خراسان رضوی");
+  });
+
+  it("accepts Arabic yeh and kaf", () => {
+    expect(normalizeIranProvince("كرمانشاه")).toBe("کرمانشاه");
+    expect(normalizeIranProvince("يزد")).toBe("یزد");
+  });
+
+  it.each(["", "Tehran", "تهران بزرگ"])("rejects %s", (input) => {
+    expect(normalizeIranProvince(input)).toBeNull();
   });
 });

@@ -49,7 +49,7 @@ function buildCustomerRows(
     if (!row) {
       row = {
         key: `guest:${email}`,
-        name: `${order.shippingAddress.firstName} ${order.shippingAddress.lastName}`.trim(),
+        name: order.shippingAddress.recipientName.trim(),
         email: order.email,
         kind: "guest",
         role: null,

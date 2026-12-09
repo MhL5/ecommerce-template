@@ -57,8 +57,8 @@ function OrderConfirmation() {
           </EmptyMedia>
           <EmptyTitle>We couldn’t find that order</EmptyTitle>
           <EmptyDescription>
-            The link may be wrong, or the order belongs to another account.
-            Sign in to see your order history.
+            The link may be wrong, or the order belongs to another account. Sign
+            in to see your order history.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent className="flex-row justify-center">
@@ -84,7 +84,7 @@ function OrderConfirmation() {
           <HugeiconsIcon icon={CheckmarkCircle02Icon} strokeWidth={2} />
         </span>
         <h1 className="text-3xl font-semibold tracking-tight">
-          Thanks, {order.shippingAddress.firstName}! Your order is confirmed.
+          Thanks! Your order is confirmed.
         </h1>
         <p className="max-w-xl text-pretty text-muted-foreground">
           We’ve sent a (pretend) confirmation to{" "}

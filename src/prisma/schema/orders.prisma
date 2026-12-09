@@ -9,8 +9,8 @@
 //
 // Snapshots are stored as JSON on the order and its items:
 //
-//   address  { firstName, lastName, company?, address1, address2?, city,
-//              region, postalCode, country, phone? }
+//   address  { recipientName, recipientMobile, province, city, streetAddress,
+//              postalCode }   (Iran only; see the `address` table)
 //   option   { name, value }
 
 // ---------------------------------------------------------------------------
