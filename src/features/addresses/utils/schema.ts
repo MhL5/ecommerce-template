@@ -4,15 +4,12 @@ import { z } from "zod";
 /** Same rules as the checkout address, plus an optional nickname. */
 const addressSchema = checkoutSchema
   .pick({
-    firstName: true,
-    lastName: true,
-    address1: true,
-    address2: true,
+    recipientName: true,
+    recipientMobile: true,
+    province: true,
     city: true,
-    region: true,
+    streetAddress: true,
     postalCode: true,
-    country: true,
-    phone: true,
   })
   .extend({
     label: z

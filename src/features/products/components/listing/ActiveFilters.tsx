@@ -36,7 +36,8 @@ function getChips(
     });
   }
   if (query.minPrice !== null || query.maxPrice !== null) {
-    const min = query.minPrice !== null ? formatPrice(query.minPrice) : "$0";
+    const min =
+      query.minPrice !== null ? formatPrice(query.minPrice) : formatPrice(0);
     const max = query.maxPrice !== null ? formatPrice(query.maxPrice) : "any";
     chips.push({
       key: "price",

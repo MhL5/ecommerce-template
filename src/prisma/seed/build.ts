@@ -334,38 +334,26 @@ async function buildUsers() {
 }
 
 function buildAddresses(): Prisma.AddressCreateManyInput[] {
-  return demoShoppers.map((shopper) => {
-    const [firstName = "", ...rest] = shopper.name.split(" ");
-    return {
-      id: seedId(`address:${shopper.id}`),
-      userId: shopper.id,
-      label: "Home",
-      firstName,
-      lastName: rest.join(" "),
-      address1: "1 Main Street",
-      city: shopper.city,
-      region: shopper.region,
-      postalCode: shopper.postalCode,
-      country: shopper.country,
-      isDefaultShipping: true,
-      isDefaultBilling: true,
-    };
-  });
+  return demoShoppers.map((shopper) => ({
+    id: seedId(`address:${shopper.id}`),
+    userId: shopper.id,
+    label: "Home",
+    recipientName: shopper.name,
+    ...shopper.address,
+    isDefaultShipping: true,
+    isDefaultBilling: true,
+  }));
 }
 
 /** Address snapshot as stored on `order.shipping_address`. */
 function toDbAddress(address: OrderAddress) {
   return {
-    firstName: address.firstName,
-    lastName: address.lastName,
-    company: null,
-    address1: address.address1,
-    address2: address.address2 || null,
+    recipientName: address.recipientName,
+    recipientMobile: address.recipientMobile,
+    province: address.province,
     city: address.city,
-    region: address.region,
+    streetAddress: address.streetAddress,
     postalCode: address.postalCode,
-    country: address.country,
-    phone: address.phone || null,
   };
 }
 
@@ -419,7 +407,6 @@ function buildOrders(catalog: ReturnType<typeof buildCatalog>) {
       subtotal: order.totals.subtotal,
       discountTotal: order.totals.discount,
       shippingTotal: order.totals.shipping,
-      taxTotal: order.totals.tax,
       total: order.totals.total,
       discountId,
       discountCode: order.discountCode ?? null,

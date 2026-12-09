@@ -1,15 +1,14 @@
-const currencyFormatter = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
+const tomanFormatter = new Intl.NumberFormat("fa-IR", {
+  maximumFractionDigits: 0,
 });
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
 });
 
-/** Formats an integer amount of cents as USD, e.g. `12999` → `$129.99`. */
-function formatPrice(cents: number) {
-  return currencyFormatter.format(cents / 100);
+/** Formats an integer amount of Toman, e.g. `1250000` → `۱٬۲۵۰٬۰۰۰ تومان`. */
+function formatPrice(toman: number) {
+  return `${tomanFormatter.format(toman)} تومان`;
 }
 
 function formatDate(value: string | number | Date) {

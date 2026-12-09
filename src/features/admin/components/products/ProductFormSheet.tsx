@@ -73,16 +73,16 @@ function MoneyField({
     <Field data-invalid={!!error}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <InputGroup>
-        <InputGroupAddon>
-          <InputGroupText>$</InputGroupText>
-        </InputGroupAddon>
         <InputGroupInput
           id={id}
-          inputMode="decimal"
+          inputMode="numeric"
           value={value}
           aria-invalid={!!error}
           onChange={(event) => onChange(event.target.value)}
         />
+        <InputGroupAddon align="inline-end">
+          <InputGroupText>Toman</InputGroupText>
+        </InputGroupAddon>
       </InputGroup>
       {error ? (
         <FieldError>{error}</FieldError>

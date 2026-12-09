@@ -25,7 +25,7 @@ const checkoutRouter = {
     .handler(() => getShippingMethods()),
 
   /**
-   * Checks a promo code against a subtotal (cents) and the shopper's own
+   * Checks a promo code against a subtotal (Toman) and the shopper's own
    * redemptions (the account, or `email` for a Guest). Never throws for a bad
    * code: `{ ok: false, error }` is shown under the field.
    */

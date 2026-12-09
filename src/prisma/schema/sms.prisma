@@ -1,0 +1,18 @@
+// SMS bookkeeping. Messages themselves are not stored.
+
+/// One Verification Code request that passed the rate limits
+/// (`src/lib/sms/rate-limit.ts`). Kept in Postgres so the limits hold across
+/// server instances; rows older than a day are deleted as new ones arrive.
+model SmsCodeRequest {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Normalised, `09XXXXXXXXX`.
+  mobile    String
+  /// `null` when the client IP was unknown.
+  ip        String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([mobile, createdAt])
+  @@index([ip, createdAt])
+  @@index([createdAt])
+  @@map("sms_code_request")
+}

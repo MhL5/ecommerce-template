@@ -11,33 +11,27 @@ function toSavedAddress(row: Address): SavedAddress {
     id: row.id,
     userId: row.userId,
     label: row.label ?? "",
-    firstName: row.firstName,
-    lastName: row.lastName,
-    address1: row.address1,
-    address2: row.address2 ?? "",
+    recipientName: row.recipientName,
+    recipientMobile: row.recipientMobile,
+    province: row.province,
     city: row.city,
-    region: row.region,
+    streetAddress: row.streetAddress,
     postalCode: row.postalCode,
-    country: row.country,
-    phone: row.phone ?? "",
     isDefault: row.isDefaultShipping,
     createdAt: row.createdAt.toISOString(),
   };
 }
 
-/** Form values → columns; empty optional fields are stored as null. */
+/** Validated (normalised) form values → columns; an empty nickname is stored as null. */
 function toColumns(input: z.output<typeof addressSchema>) {
   return {
     label: input.label || null,
-    firstName: input.firstName,
-    lastName: input.lastName,
-    address1: input.address1,
-    address2: input.address2 || null,
+    recipientName: input.recipientName,
+    recipientMobile: input.recipientMobile,
+    province: input.province,
     city: input.city,
-    region: input.region,
+    streetAddress: input.streetAddress,
     postalCode: input.postalCode,
-    country: input.country.toUpperCase(),
-    phone: input.phone || null,
   };
 }
 

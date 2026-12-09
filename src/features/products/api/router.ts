@@ -22,7 +22,7 @@ const productQuerySchema = z.object({
   q: z.string().max(200).default(""),
   categories: z.array(z.string()).default([]),
   brands: z.array(z.string()).default([]),
-  /** Cents. */
+  /** Toman. */
   minPrice: z.number().int().nonnegative().nullable().default(null),
   maxPrice: z.number().int().nonnegative().nullable().default(null),
   minRating: z.number().min(0).max(5).nullable().default(null),

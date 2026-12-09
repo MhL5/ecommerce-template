@@ -6,17 +6,16 @@ model Address {
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Optional nickname, e.g. "Home" or "Work".
   label             String?
-  firstName         String   @map("first_name")
-  lastName          String   @map("last_name")
-  company           String?
-  address1          String
-  address2          String?
+  recipientName     String   @map("recipient_name")
+  /// Normalised to `09XXXXXXXXX`.
+  recipientMobile   String   @map("recipient_mobile")
+  /// One of `IRAN_PROVINCES` (`src/lib/iran.ts`), in Persian.
+  province          String
   city              String
-  region            String
+  /// Street, alley, building number, unit… as one free-text line.
+  streetAddress     String   @map("street_address")
+  /// 10 ASCII digits.
   postalCode        String   @map("postal_code")
-  /// ISO 3166-1 alpha-2, e.g. "US".
-  country           String   @db.Char(2)
-  phone             String?
   isDefaultShipping Boolean  @default(false) @map("is_default_shipping")
   isDefaultBilling  Boolean  @default(false) @map("is_default_billing")
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
