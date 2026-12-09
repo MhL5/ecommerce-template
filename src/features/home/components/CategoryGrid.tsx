@@ -13,7 +13,7 @@ async function CategoryGrid() {
     <PageContainer className="flex flex-col gap-6 py-12 sm:py-16">
       <SectionHeading
         title="Shop by category"
-        description="Six departments, hand-picked for quality."
+        description="Every department, hand-picked for quality."
         href="/products"
         linkLabel="All products"
       />

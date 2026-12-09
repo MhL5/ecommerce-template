@@ -1,4 +1,9 @@
 import {
+  brands,
+  categories,
+  shippingMethods,
+} from "@/features/admin/api/catalog-settings";
+import {
   archiveProduct,
   createProduct,
   listAdminProducts,
@@ -304,6 +309,15 @@ const discounts = {
     }),
 };
 
-const adminRouter = { products, orders, users, reviews, discounts };
+const adminRouter = {
+  products,
+  orders,
+  users,
+  reviews,
+  discounts,
+  categories,
+  brands,
+  shippingMethods,
+};
 
 export { adminRouter };
