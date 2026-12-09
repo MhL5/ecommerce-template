@@ -1,5 +1,6 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import z from "zod";
+
 /**
  * NOTE:using @ import for `urlSchema` breaks env validation
  * causes this error:Cannot find module './src/schema/urlSchema'
@@ -19,6 +20,17 @@ const serverEnv = createEnv({
     BETTER_AUTH_SECRET: z.string().min(32),
     BETTER_AUTH_API_KEY: z.string().min(1),
     BETTER_AUTH_URL: urlSchema,
+    // SMS (src/lib/sms). The KAVENEGAR_* vars are required only when
+    // SMS_PROVIDER=kavenegar; `getSmsProvider()` checks them on first use.
+    SMS_PROVIDER: z.enum(["fake", "kavenegar"]).default("fake"),
+    SMS_FAKE_CODE: z
+      .string()
+      .regex(/^\d{4,8}$/)
+      .default("11111"),
+    KAVENEGAR_API_KEY: z.string().min(1).optional(),
+    KAVENEGAR_TEMPLATE_VERIFICATION_CODE: z.string().min(1).optional(),
+    KAVENEGAR_TEMPLATE_ORDER_CONFIRMED: z.string().min(1).optional(),
+    KAVENEGAR_TEMPLATE_ORDER_SHIPPED: z.string().min(1).optional(),
   },
   experimental__runtimeEnv: process.env,
 });

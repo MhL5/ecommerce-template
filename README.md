@@ -83,3 +83,18 @@ pnpm db:seed
 The client is generated into `src/prisma/generated/` (git-ignored; `pnpm install` and `pnpm build` regenerate it, or run `pnpm db:generate`). After editing the schema, run `pnpm db:migrate --name <slug>` to write a migration under `src/prisma/migrations/` and apply it to your dev database, or `pnpm db:push` to sync a throwaway database without a migration. Check constraints and the expression index on `product_attribute_value` can't be written in Prisma's schema language, so they live only in migration SQL; each is noted on its model.
 
 `progress.md` records the migration from mock data to the backend: decisions, checklist and log.
+
+## SMS
+
+`src/lib/sms` (server only) sends Verification Codes and order notices through an `SmsProvider` chosen by env vars in `.env` (validated in `src/env/serverEnv.ts`):
+
+| Variable                               | Default | What it does                                                                                                   |
+| -------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------- |
+| `SMS_PROVIDER`                         | `fake`  | `fake` writes every message to the server console; `kavenegar` sends real SMS                                  |
+| `SMS_FAKE_CODE`                        | `11111` | With the fake provider outside production, every Verification Code is this. In production the codes are random |
+| `KAVENEGAR_API_KEY`                    |         | Kavenegar API key. Required with `SMS_PROVIDER=kavenegar`                                                      |
+| `KAVENEGAR_TEMPLATE_VERIFICATION_CODE` |         | Verify Lookup template for Verification Codes (`%token` = the code)                                            |
+| `KAVENEGAR_TEMPLATE_ORDER_CONFIRMED`   |         | Template for order confirmation (`%token` = order number)                                                      |
+| `KAVENEGAR_TEMPLATE_ORDER_SHIPPED`     |         | Template for shipped orders (`%token` = order number, `%token2` = Tracking Code)                               |
+
+Create the templates in the Kavenegar panel; `getSmsProvider()` throws on first use if any `KAVENEGAR_*` var is missing. Verification Code requests are limited to 1 per mobile number per 2 minutes, 5 per mobile number per hour and 10 per IP per hour (`assertCanRequestVerificationCode`, counted in the `sms_code_request` table so the limits hold across server instances).
