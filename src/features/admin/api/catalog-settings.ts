@@ -33,7 +33,7 @@ import { z } from "zod";
 
 const id = z.object({ id: z.uuid() });
 const move = id.extend({ direction: z.enum(["up", "down"]) });
-const cents = z.number().int().nonnegative();
+const toman = z.number().int().nonnegative();
 const days = z.number().int().min(0).max(365).nullable();
 
 const slug = z.string().trim().refine(isValidSlug, { error: SLUG_HINT });
@@ -62,8 +62,8 @@ const shippingMethodFields = z.object({
   code: slug,
   name: z.string().trim().min(2).max(60),
   description: z.string().trim().max(200),
-  price: cents,
-  freeOverSubtotal: cents.nullable(),
+  price: toman,
+  freeOverSubtotal: toman.nullable(),
   minDeliveryDays: days,
   maxDeliveryDays: days,
   isActive: z.boolean(),

@@ -40,9 +40,9 @@ type AdminShippingMethod = {
   code: string;
   name: string;
   description: string;
-  /** Cents. */
+  /** Toman. */
   price: number;
-  /** Subtotal in cents at or above which it is free, or `null`. */
+  /** Subtotal in Toman at or above which it is free, or `null`. */
   freeOverSubtotal: number | null;
   minDeliveryDays: number | null;
   maxDeliveryDays: number | null;

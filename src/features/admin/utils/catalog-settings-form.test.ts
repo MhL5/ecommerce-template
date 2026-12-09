@@ -59,20 +59,20 @@ describe("validateShippingMethodForm", () => {
     code: "standard",
     name: "Standard",
     description: "3–5 business days",
-    price: "6.95",
-    freeOverSubtotal: "75",
+    price: "80000",
+    freeOverSubtotal: "2000000",
     minDeliveryDays: "3",
     maxDeliveryDays: "5",
     isActive: true,
   };
 
-  it("converts money to cents and days to numbers", () => {
+  it("converts Toman and days to numbers", () => {
     expect(validateShippingMethodForm(valid)).toEqual({
       success: true,
       data: {
         ...valid,
-        price: 695,
-        freeOverSubtotal: 7500,
+        price: 80000,
+        freeOverSubtotal: 2000000,
         minDeliveryDays: 3,
         maxDeliveryDays: 5,
       },
@@ -108,7 +108,7 @@ describe("validateShippingMethodForm", () => {
     const result = validateShippingMethodForm({
       ...valid,
       price: "",
-      freeOverSubtotal: "7.999",
+      freeOverSubtotal: "79.5",
     });
     expect(!result.success && Object.keys(result.errors).sort()).toEqual([
       "freeOverSubtotal",
@@ -122,7 +122,7 @@ describe("validateShippingMethodForm", () => {
       code: "express",
       name: "Express",
       description: "",
-      price: 1495,
+      price: 150000,
       freeOverSubtotal: null,
       minDeliveryDays: 1,
       maxDeliveryDays: 2,
@@ -137,7 +137,7 @@ describe("validateShippingMethodForm", () => {
       code: "express",
       name: "Express",
       description: "",
-      price: 1495,
+      price: 150000,
       freeOverSubtotal: null,
       minDeliveryDays: 1,
       maxDeliveryDays: 2,

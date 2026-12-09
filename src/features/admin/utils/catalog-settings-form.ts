@@ -140,7 +140,7 @@ type ShippingMethodFormValues = {
   code: string;
   name: string;
   description: string;
-  /** Dollars as typed, like the discount form; stored as cents. */
+  /** Whole Toman as typed, like the discount form. */
   price: string;
   freeOverSubtotal: string;
   minDeliveryDays: string;
@@ -148,33 +148,21 @@ type ShippingMethodFormValues = {
   isActive: boolean;
 };
 
-const MONEY_PATTERN = /^\d+(\.\d{1,2})?$/;
-
-/** Cents → the amount the money fields show (`695` → `"6.95"`). */
-function toMoneyInput(cents: number) {
-  return (cents / 100).toString();
-}
-
-/** What the admin typed in a money field → cents. */
-function fromMoneyInput(value: string) {
-  return Math.round(Number(value) * 100);
-}
-
 const money = z
   .string()
   .trim()
-  .refine((value) => MONEY_PATTERN.test(value), {
-    error: "Use an amount like 7 or 6.95; 0 for free",
+  .refine((value) => /^\d+$/.test(value), {
+    error: "Whole Toman, like 80000; 0 for free",
   })
-  .transform(fromMoneyInput);
+  .transform(Number);
 
 const optionalMoney = z
   .string()
   .trim()
-  .refine((value) => value === "" || MONEY_PATTERN.test(value), {
-    error: "Use a number like 75 or 74.99, or leave empty",
+  .refine((value) => value === "" || /^\d+$/.test(value), {
+    error: "Whole Toman, like 2000000, or leave empty",
   })
-  .transform((value) => (value === "" ? null : fromMoneyInput(value)));
+  .transform((value) => (value === "" ? null : Number(value)));
 
 const optionalDays = z
   .string()
@@ -203,11 +191,8 @@ function toShippingMethodFormValues(
     code: method?.code ?? "",
     name: method?.name ?? "",
     description: method?.description ?? "",
-    price: method ? toMoneyInput(method.price) : "",
-    freeOverSubtotal:
-      method?.freeOverSubtotal != null
-        ? toMoneyInput(method.freeOverSubtotal)
-        : "",
+    price: method ? String(method.price) : "",
+    freeOverSubtotal: method?.freeOverSubtotal?.toString() ?? "",
     minDeliveryDays: method?.minDeliveryDays?.toString() ?? "",
     maxDeliveryDays: method?.maxDeliveryDays?.toString() ?? "",
     isActive: method?.isActive ?? true,

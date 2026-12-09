@@ -44,9 +44,7 @@ import { useState } from "react";
 function AddonField({
   name,
   label,
-  prefix,
   suffix,
-  inputMode = "decimal",
   value,
   error,
   description,
@@ -54,9 +52,7 @@ function AddonField({
 }: {
   name: keyof ShippingMethodFormValues;
   label: string;
-  prefix?: string;
-  suffix?: string;
-  inputMode?: "decimal" | "numeric";
+  suffix: string;
   value: string;
   error?: string;
   description?: string;
@@ -67,23 +63,16 @@ function AddonField({
     <Field data-invalid={!!error}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <InputGroup>
-        {prefix && (
-          <InputGroupAddon>
-            <InputGroupText>{prefix}</InputGroupText>
-          </InputGroupAddon>
-        )}
         <InputGroupInput
           id={id}
-          inputMode={inputMode}
+          inputMode="numeric"
           value={value}
           aria-invalid={!!error}
           onChange={(event) => onChange(event.target.value)}
         />
-        {suffix && (
-          <InputGroupAddon align="inline-end">
-            <InputGroupText>{suffix}</InputGroupText>
-          </InputGroupAddon>
-        )}
+        <InputGroupAddon align="inline-end">
+          <InputGroupText>{suffix}</InputGroupText>
+        </InputGroupAddon>
       </InputGroup>
       {error ? (
         <FieldError>{error}</FieldError>
@@ -248,7 +237,7 @@ function ShippingMethodFormSheet({
                 <AddonField
                   name="price"
                   label="Price"
-                  prefix="$"
+                  suffix="Toman"
                   value={values.price}
                   error={errors.price}
                   description="0 for free."
@@ -257,7 +246,7 @@ function ShippingMethodFormSheet({
                 <AddonField
                   name="freeOverSubtotal"
                   label="Free over"
-                  prefix="$"
+                  suffix="Toman"
                   value={values.freeOverSubtotal}
                   error={errors.freeOverSubtotal}
                   description="Optional. Free when the subtotal reaches this."
@@ -272,7 +261,6 @@ function ShippingMethodFormSheet({
                   name="minDeliveryDays"
                   label="From"
                   suffix="days"
-                  inputMode="numeric"
                   value={values.minDeliveryDays}
                   error={errors.minDeliveryDays}
                   description="Optional. Business days."
@@ -282,7 +270,6 @@ function ShippingMethodFormSheet({
                   name="maxDeliveryDays"
                   label="To"
                   suffix="days"
-                  inputMode="numeric"
                   value={values.maxDeliveryDays}
                   error={errors.maxDeliveryDays}
                   description="Optional. Business days."
