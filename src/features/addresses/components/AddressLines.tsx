@@ -1,35 +1,25 @@
-import { countryName } from "@/features/checkout/utils/countries";
 import type { OrderAddress } from "@/features/orders/types";
 
-/** A postal address as lines of text. */
-function AddressLines({
-  address,
-  showPhone = false,
-}: {
-  address: OrderAddress;
-  showPhone?: boolean;
-}) {
+/** A delivery address as lines of text: recipient, street, city and province, postal code, mobile. */
+function AddressLines({ address }: { address: OrderAddress }) {
   return (
     <>
+      <span className="block">{address.recipientName}</span>
+      <span className="block">{address.streetAddress}</span>
       <span className="block">
-        {address.firstName} {address.lastName}
+        {address.city}, {address.province}
       </span>
-      <span className="block">{address.address1}</span>
-      {address.address2 && <span className="block">{address.address2}</span>}
-      <span className="block">
-        {address.city}, {address.region} {address.postalCode}
+      <span className="block">Postal code {address.postalCode}</span>
+      <span className="block text-muted-foreground">
+        {address.recipientMobile}
       </span>
-      <span className="block">{countryName(address.country)}</span>
-      {showPhone && address.phone && (
-        <span className="block text-muted-foreground">{address.phone}</span>
-      )}
     </>
   );
 }
 
-/** One-line summary, e.g. "12 Main St, Portland, OR 97201". */
+/** One-line summary: street address, city, province. */
 function formatAddressLine(address: OrderAddress) {
-  return `${address.address1}, ${address.city}, ${address.region} ${address.postalCode}`;
+  return `${address.streetAddress}, ${address.city}, ${address.province}`;
 }
 
 export { AddressLines, formatAddressLine };

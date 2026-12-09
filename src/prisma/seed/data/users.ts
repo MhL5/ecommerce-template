@@ -1,4 +1,4 @@
-import type { User } from "../types";
+import type { OrderAddress, User } from "../types";
 
 /**
  * Demo accounts. The seed creates Better Auth credential accounts for them.
@@ -39,82 +39,105 @@ const seedUsers: User[] = [
 const demoShoppers: {
   id: string;
   name: string;
-  city: string;
-  region: string;
-  postalCode: string;
-  country: string;
+  /** Their saved home address and the one their seeded orders ship to. */
+  address: Omit<OrderAddress, "recipientName">;
   joined: string;
 }[] = [
   {
     id: "u-c01",
     name: "Jordan Lee",
-    city: "Seattle",
-    region: "WA",
-    postalCode: "98101",
-    country: "US",
+    address: {
+      recipientMobile: "09121234501",
+      province: "تهران",
+      city: "تهران",
+      streetAddress:
+        "خیابان ولیعصر، بالاتر از پارک ساعی، کوچه نیلوفر، پلاک ۱۲، واحد ۳",
+      postalCode: "1511734581",
+    },
     joined: "2025-12-04",
   },
   {
     id: "u-c02",
     name: "Priya Shah",
-    city: "Toronto",
-    region: "ON",
-    postalCode: "M5V 2T6",
-    country: "CA",
+    address: {
+      recipientMobile: "09131234502",
+      province: "اصفهان",
+      city: "اصفهان",
+      streetAddress: "خیابان چهارباغ بالا، کوچه ارغوان، پلاک ۸",
+      postalCode: "8174673145",
+    },
     joined: "2026-01-18",
   },
   {
     id: "u-c03",
     name: "Mateo García",
-    city: "Madrid",
-    region: "MD",
-    postalCode: "28013",
-    country: "ES",
+    address: {
+      recipientMobile: "09151234503",
+      province: "خراسان رضوی",
+      city: "مشهد",
+      streetAddress: "بلوار سجاد، سجاد ۱۴، پلاک ۲۷، طبقه دوم",
+      postalCode: "9187654312",
+    },
     joined: "2026-02-09",
   },
   {
     id: "u-c04",
     name: "Emma Larsen",
-    city: "Stockholm",
-    region: "AB",
-    postalCode: "111 22",
-    country: "SE",
+    address: {
+      recipientMobile: "09171234504",
+      province: "فارس",
+      city: "شیراز",
+      streetAddress: "خیابان زند، کوچه ۱۸، پلاک ۵",
+      postalCode: "7134857961",
+    },
     joined: "2026-03-22",
   },
   {
     id: "u-c05",
     name: "Kwame Mensah",
-    city: "London",
-    region: "LND",
-    postalCode: "SE1 9SG",
-    country: "GB",
+    address: {
+      recipientMobile: "09141234505",
+      province: "آذربایجان شرقی",
+      city: "تبریز",
+      streetAddress: "خیابان امام، کوچه شهید بهشتی، پلاک ۴۱",
+      postalCode: "5163745893",
+    },
     joined: "2026-04-30",
   },
   {
     id: "u-c06",
     name: "Sophie Bauer",
-    city: "Berlin",
-    region: "BE",
-    postalCode: "10115",
-    country: "DE",
+    address: {
+      recipientMobile: "09121234506",
+      province: "البرز",
+      city: "کرج",
+      streetAddress: "گوهردشت، بلوار موذن، خیابان ۱۲ غربی، پلاک ۹، واحد ۶",
+      postalCode: "3197649375",
+    },
     joined: "2026-05-14",
   },
   {
     id: "u-c07",
     name: "Hiro Tanaka",
-    city: "Melbourne",
-    region: "VIC",
-    postalCode: "3000",
-    country: "AU",
+    address: {
+      recipientMobile: "09111234507",
+      province: "گیلان",
+      city: "رشت",
+      streetAddress: "خیابان معلم، کوچه گلباران، پلاک ۳",
+      postalCode: "4193815647",
+    },
     joined: "2026-06-27",
   },
   {
     id: "u-c08",
     name: "Nora Okafor",
-    city: "Dublin",
-    region: "D",
-    postalCode: "D02 X285",
-    country: "IE",
+    address: {
+      recipientMobile: "09131234508",
+      province: "یزد",
+      city: "یزد",
+      streetAddress: "بلوار جمهوری، کوچه ۱۵، پلاک ۲۲",
+      postalCode: "8915834761",
+    },
     joined: "2026-08-11",
   },
 ];

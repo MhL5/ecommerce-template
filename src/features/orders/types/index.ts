@@ -24,16 +24,18 @@ type OrderItem = {
   quantity: number;
 };
 
+/** An Iranian delivery address. */
 type OrderAddress = {
-  firstName: string;
-  lastName: string;
-  address1: string;
-  address2: string;
+  recipientName: string;
+  /** Normalised to `09XXXXXXXXX`. */
+  recipientMobile: string;
+  /** One of `IRAN_PROVINCES`, in Persian. */
+  province: string;
   city: string;
-  region: string;
+  /** Street, alley, building number, unit… as one free-text line. */
+  streetAddress: string;
+  /** 10 ASCII digits. */
   postalCode: string;
-  country: string;
-  phone: string;
 };
 
 type Order = {

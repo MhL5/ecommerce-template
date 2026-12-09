@@ -25,31 +25,24 @@ function toOrderAddress(json: Prisma.JsonValue): OrderAddress {
   const value = (json ?? {}) as Record<string, string | null | undefined>;
   const text = (key: string) => value[key] ?? "";
   return {
-    firstName: text("firstName"),
-    lastName: text("lastName"),
-    address1: text("address1"),
-    address2: text("address2"),
+    recipientName: text("recipientName"),
+    recipientMobile: text("recipientMobile"),
+    province: text("province"),
     city: text("city"),
-    region: text("region"),
+    streetAddress: text("streetAddress"),
     postalCode: text("postalCode"),
-    country: text("country"),
-    phone: text("phone"),
   };
 }
 
 /** The other way round, for checkout. */
-function toAddressSnapshot(address: OrderAddress) {
+function toAddressSnapshot(address: OrderAddress): OrderAddress {
   return {
-    firstName: address.firstName,
-    lastName: address.lastName,
-    company: null,
-    address1: address.address1,
-    address2: address.address2 || null,
+    recipientName: address.recipientName,
+    recipientMobile: address.recipientMobile,
+    province: address.province,
     city: address.city,
-    region: address.region,
+    streetAddress: address.streetAddress,
     postalCode: address.postalCode,
-    country: address.country,
-    phone: address.phone || null,
   };
 }
 

@@ -125,8 +125,7 @@ function OrderSheet({
               </div>
               <SheetDescription>
                 Placed {formatDate(order.createdAt)} by{" "}
-                {order.shippingAddress.firstName}{" "}
-                {order.shippingAddress.lastName} ({order.email})
+                {order.shippingAddress.recipientName} ({order.email})
                 {order.userId ? "" : " · guest checkout"}
               </SheetDescription>
             </SheetHeader>

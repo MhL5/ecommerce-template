@@ -55,16 +55,38 @@ function seedOrder({ discount, ...order }: SeedOrderInput): Order {
 }
 
 const demoCustomerAddress: OrderAddress = {
-  firstName: "Alex",
-  lastName: "Morgan",
-  address1: "221 Harbour Street",
-  address2: "Apt 4B",
-  city: "Portland",
-  region: "OR",
-  postalCode: "97209",
-  country: "US",
-  phone: "",
+  recipientName: "Alex Morgan",
+  recipientMobile: "09123456789",
+  province: "تهران",
+  city: "تهران",
+  streetAddress: "خیابان شریعتی، بالاتر از پل صدر، کوچه یاس، پلاک ۴، واحد ۲",
+  postalCode: "1933914571",
 };
+
+/** Where the generated guest orders ship to. */
+const guestAddresses: Omit<OrderAddress, "recipientName" | "streetAddress">[] =
+  [
+    {
+      recipientMobile: "09351234567",
+      province: "تهران",
+      city: "تهران",
+      postalCode: "1414733611",
+    },
+    {
+      recipientMobile: "09191234567",
+      province: "قم",
+      city: "قم",
+      postalCode: "3715684321",
+    },
+    {
+      recipientMobile: "09031234567",
+      province: "مازندران",
+      city: "ساری",
+      postalCode: "4815794831",
+    },
+  ];
+
+const persianNumber = new Intl.NumberFormat("fa-IR", { useGrouping: false });
 
 /** Past orders for the demo customer, shown on their account pages. */
 const demoCustomerOrders: Order[] = [
@@ -119,7 +141,12 @@ function generateHistory(): Order[] {
   const pick = <T>(list: readonly T[]) =>
     list[Math.floor(next() * list.length)]!;
   const guests = ["river.b", "casey.m", "taylor.q"];
-  const streets = ["Oak Lane", "Market Street", "Harbour Road", "Elm Avenue"];
+  const streets = [
+    "خیابان آزادی",
+    "خیابان انقلاب",
+    "بلوار کشاورز",
+    "خیابان فردوسی",
+  ];
   const orders: Order[] = [];
 
   for (let index = 0; index < 40; index++) {
@@ -131,10 +158,11 @@ function generateHistory(): Order[] {
 
     const isGuest = next() < 0.15;
     const shopper = pick(demoShoppers);
-    const guest = pick(guests);
-    const [firstName = "", ...rest] = isGuest
-      ? [guest.split(".")[0]!.replace(/^./, (c) => c.toUpperCase()), "Guest"]
-      : shopper.name.split(" ");
+    const guestIndex = Math.floor(next() * guests.length);
+    const guest = guests[guestIndex]!;
+    const recipientName = isGuest
+      ? `${guest.split(".")[0]!.replace(/^./, (c) => c.toUpperCase())} Guest`
+      : shopper.name;
 
     const lineCount = 1 + Math.floor(next() * 3);
     const chosen = new Set<string>();
@@ -150,6 +178,10 @@ function generateHistory(): Order[] {
       () => REFERENCE_ALPHABET[Math.floor(next() * REFERENCE_ALPHABET.length)],
     ).join("");
 
+    // Drawn for every order (not only guests) so the sequence stays stable.
+    const plate = persianNumber.format(10 + Math.floor(next() * 380));
+    const streetAddress = `${pick(streets)}، پلاک ${plate}`;
+
     orders.push(
       seedOrder({
         id: `seed-history-${index + 1}`,
@@ -158,17 +190,9 @@ function generateHistory(): Order[] {
         status,
         userId: isGuest ? null : shopper.id,
         email: isGuest ? `${guest}@example.test` : shopperEmail(shopper.name),
-        shippingAddress: {
-          firstName,
-          lastName: rest.join(" "),
-          address1: `${10 + Math.floor(next() * 380)} ${pick(streets)}`,
-          address2: "",
-          city: isGuest ? "Chicago" : shopper.city,
-          region: isGuest ? "IL" : shopper.region,
-          postalCode: isGuest ? "60601" : shopper.postalCode,
-          country: isGuest ? "US" : shopper.country,
-          phone: "",
-        },
+        shippingAddress: isGuest
+          ? { recipientName, streetAddress, ...guestAddresses[guestIndex]! }
+          : { recipientName, ...shopper.address },
         items,
         shippingMethod: next() < 0.2 ? "express" : "standard",
         payment:

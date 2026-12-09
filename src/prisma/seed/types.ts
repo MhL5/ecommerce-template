@@ -133,15 +133,12 @@ type OrderItem = {
 };
 
 type OrderAddress = {
-  firstName: string;
-  lastName: string;
-  address1: string;
-  address2: string;
+  recipientName: string;
+  recipientMobile: string;
+  province: string;
   city: string;
-  region: string;
+  streetAddress: string;
   postalCode: string;
-  country: string;
-  phone: string;
 };
 
 type Order = {
