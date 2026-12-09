@@ -70,6 +70,7 @@ const discountFields = z.object({
   startsAt: day,
   endsAt: day,
   usageLimit: z.number().int().positive().nullable(),
+  usageLimitPerCustomer: z.number().int().positive().nullable(),
   isActive: z.boolean(),
 });
 

@@ -14,7 +14,7 @@ import { useValidateDiscount } from "@/features/checkout/hooks/use-checkout";
 import { errorMessage } from "@/lib/errorMessage";
 import { Cancel01Icon, DiscountTag01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 type DiscountCodeFieldProps = {
   applied: Discount | null;
@@ -34,6 +34,7 @@ function DiscountCodeField({
 }: DiscountCodeFieldProps) {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const { validateDiscount, isPending } = useValidateDiscount();
 
   async function apply() {
@@ -42,9 +43,15 @@ function DiscountCodeField({
       setError("Enter a code");
       return;
     }
+    // A Guest's per-customer limit is counted by the email typed above.
+    const email = inputRef.current?.form?.elements.namedItem("email");
     let result;
     try {
-      result = await validateDiscount(value, subtotal);
+      result = await validateDiscount(
+        value,
+        subtotal,
+        email instanceof HTMLInputElement ? email.value : undefined,
+      );
     } catch (error) {
       setError(errorMessage(error, "Couldn’t check that code"));
       return;
@@ -88,6 +95,7 @@ function DiscountCodeField({
       <FieldLabel htmlFor="discount-code">Discount code</FieldLabel>
       <InputGroup>
         <InputGroupInput
+          ref={inputRef}
           id="discount-code"
           value={value}
           placeholder="e.g. WELCOME10"

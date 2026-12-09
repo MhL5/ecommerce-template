@@ -1,6 +1,5 @@
 import { findCartId, loadCart } from "@/features/cart/server/cart";
 import { computeTotals } from "@/features/cart/utils/totals";
-import { lookupDiscount } from "@/features/checkout/utils/discounts";
 import type { placeOrderSchema } from "@/features/checkout/utils/schema";
 import {
   orderInclude,
@@ -11,7 +10,12 @@ import { revalidateCatalog } from "@/features/products/server/revalidate";
 import { db } from "@/prisma/db";
 import type { z } from "zod";
 
-import { findDiscountCode } from "./discounts";
+import {
+  PER_CUSTOMER_LIMIT_ERROR,
+  checkDiscount,
+  countRedemptions,
+  findDiscountCode,
+} from "./discounts";
 import { getShippingMethods } from "./shipping";
 
 const REFERENCE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -56,11 +60,17 @@ async function placeOrder(input: PlaceOrderInput, userId: string | null) {
   if (!method)
     throw new CheckoutError("Choose a shipping method", "shippingMethod");
 
+  const redeemer = { userId, email: input.email };
   let discount = null;
   let discountId: string | null = null;
   if (input.discountCode) {
     const code = await findDiscountCode(input.discountCode);
-    const lookup = lookupDiscount(input.discountCode, cart.subtotal, code);
+    const lookup = await checkDiscount(
+      input.discountCode,
+      cart.subtotal,
+      code,
+      redeemer,
+    );
     if (!lookup.ok) throw new CheckoutError(lookup.error, "discountCode");
     discount = lookup.discount;
     discountId = code!.id;
@@ -105,8 +115,11 @@ async function placeOrder(input: PlaceOrderInput, userId: string | null) {
     }
 
     if (discountId) {
-      // Re-checked inside the transaction so the usage limit can't be overrun.
-      const claimed = await tx.discount.updateMany({
+      // Re-checked inside the transaction so the usage limits can't be
+      // overrun. The update also locks the discount row until commit, so a
+      // concurrent order with the same code waits here and then counts this
+      // order's redemption below.
+      const [claimed] = await tx.discount.updateManyAndReturn({
         where: {
           id: discountId,
           isActive: true,
@@ -116,12 +129,19 @@ async function placeOrder(input: PlaceOrderInput, userId: string | null) {
           ],
         },
         data: { usedCount: { increment: 1 } },
+        select: { usageLimitPerCustomer: true },
       });
-      if (claimed.count === 0)
+      if (!claimed)
         throw new CheckoutError(
           "That code has been fully redeemed",
           "discountCode",
         );
+      const perCustomer = claimed.usageLimitPerCustomer;
+      if (
+        perCustomer !== null &&
+        (await countRedemptions(discountId, redeemer, tx)) >= perCustomer
+      )
+        throw new CheckoutError(PER_CUSTOMER_LIMIT_ERROR, "discountCode");
     }
 
     const created = await tx.order.create({

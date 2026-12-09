@@ -15,6 +15,7 @@ type DiscountFormValues = {
   startsAt: string;
   endsAt: string;
   usageLimit: string;
+  usageLimitPerCustomer: string;
   isActive: boolean;
 };
 
@@ -37,6 +38,15 @@ const optionalDate = z
   })
   .transform((value) => (value === "" ? null : value));
 
+/** A whole number above 0, or empty for "no limit". */
+const optionalLimit = z
+  .string()
+  .trim()
+  .refine((value) => value === "" || /^[1-9]\d*$/.test(value), {
+    error: "A whole number above 0, or leave empty",
+  })
+  .transform((value) => (value === "" ? null : Number(value)));
+
 const discountFormSchema = z
   .object({
     code: z
@@ -55,13 +65,8 @@ const discountFormSchema = z
     minSubtotal: optionalMoney,
     startsAt: optionalDate,
     endsAt: optionalDate,
-    usageLimit: z
-      .string()
-      .trim()
-      .refine((value) => value === "" || /^[1-9]\d*$/.test(value), {
-        error: "A whole number above 0, or leave empty",
-      })
-      .transform((value) => (value === "" ? null : Number(value))),
+    usageLimit: optionalLimit,
+    usageLimitPerCustomer: optionalLimit,
     isActive: z.boolean(),
   })
   // `value` and the date range are checked by `crossFieldErrors`.
@@ -108,6 +113,7 @@ function toFormValues(code?: DiscountCode): DiscountFormValues {
       startsAt: "",
       endsAt: "",
       usageLimit: "",
+      usageLimitPerCustomer: "",
       isActive: true,
     };
   }
@@ -125,6 +131,9 @@ function toFormValues(code?: DiscountCode): DiscountFormValues {
     startsAt: code.startsAt?.slice(0, 10) ?? "",
     endsAt: code.endsAt?.slice(0, 10) ?? "",
     usageLimit: code.usageLimit ? String(code.usageLimit) : "",
+    usageLimitPerCustomer: code.usageLimitPerCustomer
+      ? String(code.usageLimitPerCustomer)
+      : "",
     isActive: code.isActive,
   };
 }
