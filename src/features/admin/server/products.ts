@@ -8,9 +8,9 @@ type ProductFields = {
   /** Category slug. */
   categoryId: string;
   description: string;
-  /** Cents; applies to every variant. */
+  /** Toman; applies to every variant. */
   price: number;
-  /** Cents, or `null` to take the product off sale. */
+  /** Toman, or `null` to take the product off sale. */
   compareAtPrice: number | null;
   /** Units for products without options. */
   stock: number;

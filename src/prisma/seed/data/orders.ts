@@ -41,7 +41,7 @@ function seedOrder({ discount, ...order }: SeedOrderInput): Order {
     (sum, line) => sum + line.price * line.quantity,
     0,
   );
-  // Only keep a code the order actually qualifies for (e.g. SAVE20's minimum).
+  // Only keep a code the order actually qualifies for (e.g. SAVE500's minimum).
   const applied =
     discount && subtotal >= (discount.minSubtotal ?? 0) ? discount : null;
   const method = shippingMethods.find(

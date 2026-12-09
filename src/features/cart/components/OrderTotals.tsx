@@ -1,8 +1,5 @@
 import { Separator } from "@/components/ui/separator";
-import {
-  TAX_RATE,
-  type OrderTotals as Totals,
-} from "@/features/cart/utils/totals";
+import type { OrderTotals as Totals } from "@/features/cart/utils/totals";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -23,14 +20,14 @@ function Row({
   );
 }
 
-/** Subtotal / shipping / tax / total breakdown shared by cart, checkout and orders. */
+/** Subtotal / discount / shipping / total breakdown shared by cart, checkout and orders. */
 function OrderTotals({
   totals,
   shippingLabel = "Shipping",
   discountCode,
   className,
 }: {
-  totals: Pick<Totals, "subtotal" | "shipping" | "tax" | "total"> & {
+  totals: Pick<Totals, "subtotal" | "shipping" | "total"> & {
     discount?: number;
   };
   shippingLabel?: string;
@@ -52,10 +49,6 @@ function OrderTotals({
       <Row
         label={shippingLabel}
         value={totals.shipping === 0 ? "Free" : formatPrice(totals.shipping)}
-      />
-      <Row
-        label={`Tax (${Math.round(TAX_RATE * 100)}%)`}
-        value={formatPrice(totals.tax)}
       />
       <Separator className="my-1" />
       <div className="flex items-center justify-between gap-4 text-base font-semibold">

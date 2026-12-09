@@ -419,7 +419,6 @@ function buildOrders(catalog: ReturnType<typeof buildCatalog>) {
       subtotal: order.totals.subtotal,
       discountTotal: order.totals.discount,
       shippingTotal: order.totals.shipping,
-      taxTotal: order.totals.tax,
       total: order.totals.total,
       discountId,
       discountCode: order.discountCode ?? null,

@@ -80,7 +80,6 @@ function toOrder(row: OrderRow): Order {
       subtotal: row.subtotal,
       discount: row.discountTotal,
       shipping: row.shippingTotal,
-      tax: row.taxTotal,
       total: row.total,
     },
     payment: {

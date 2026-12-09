@@ -9,7 +9,7 @@ type CustomerRow = {
   role: PublicUser["role"] | null;
   joined: string | null;
   orders: number;
-  /** Cents, excluding cancelled orders. */
+  /** Toman, excluding cancelled orders. */
   spent: number;
   lastOrder: string | null;
 };

@@ -24,7 +24,7 @@ type FilterOptions = {
   brands: string[];
   categoryCounts: Record<string, number>;
   brandCounts: Record<string, number>;
-  /** Slider bounds in cents. */
+  /** Slider bounds in Toman. */
   priceRange: { min: number; max: number };
 };
 
@@ -70,7 +70,7 @@ function PriceFilter({ priceRange }: Pick<FilterOptions, "priceRange">) {
       <Slider
         min={priceRange.min}
         max={priceRange.max}
-        step={500}
+        step={100_000}
         value={value}
         minStepsBetweenValues={1}
         onValueChange={(next) => setValue(next as [number, number])}

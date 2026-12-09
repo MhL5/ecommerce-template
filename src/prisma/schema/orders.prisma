@@ -53,12 +53,12 @@ model Order {
   email               String
   status              OrderStatus          @default(pending)
   paymentStatus       PaymentStatus        @default(pending) @map("payment_status")
-  currency            String               @default("USD") @db.Char(3)
-  // Totals in integer cents.
+  /// `IRT` = Toman. Converted to Rial only at the payment gateway.
+  currency            String               @default("IRT") @db.Char(3)
+  // Totals in integer Toman. Prices include VAT, so there is no tax total.
   subtotal            Int
   discountTotal       Int                  @default(0) @map("discount_total")
   shippingTotal       Int                  @default(0) @map("shipping_total")
-  taxTotal            Int                  @default(0) @map("tax_total")
   total               Int
   discountId          String?              @map("discount_id") @db.Uuid
   discount            Discount?            @relation(fields: [discountId], references: [id], onDelete: SetNull)
@@ -105,10 +105,10 @@ model OrderItem {
   options      Json            @default("[]")
   sku          String?
   image        String?
-  /// Unit price in cents at checkout.
+  /// Unit price in Toman at checkout.
   unitPrice    Int             @map("unit_price")
   quantity     Int
-  /// `unitPrice * quantity`, in cents.
+  /// `unitPrice * quantity`, in Toman.
   lineTotal    Int             @map("line_total")
   createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz
 
@@ -143,10 +143,10 @@ model Payment {
   /// The provider's id for this payment (charge / intent id).
   providerReference String?       @map("provider_reference")
   status            PaymentStatus @default(pending)
-  /// Amount in cents.
+  /// Amount in Toman.
   amount            Int
   refundedAmount    Int           @default(0) @map("refunded_amount")
-  currency          String        @default("USD") @db.Char(3)
+  currency          String        @default("IRT") @db.Char(3)
   cardBrand         String?       @map("card_brand")
   cardLast4         String?       @map("card_last4") @db.Char(4)
   failureReason     String?       @map("failure_reason")
@@ -168,7 +168,7 @@ model DiscountRedemption {
   userId     String?  @map("user_id")
   user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   email      String
-  /// Cents taken off the order.
+  /// Toman taken off the order.
   amount     Int
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
 

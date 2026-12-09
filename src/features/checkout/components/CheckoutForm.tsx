@@ -106,7 +106,7 @@ function CheckoutForm() {
   if (placedOrderId) return <PlacingOrder />;
   if (items.length === 0) return <EmptyCart />;
 
-  // A code can stop qualifying when the cart changes (e.g. SAVE20's minimum).
+  // A code can stop qualifying when the cart changes (e.g. SAVE500's minimum).
   const activeDiscount =
     discount && subtotal >= (discount.minSubtotal ?? 0) ? discount : null;
   const shippingMethod =
