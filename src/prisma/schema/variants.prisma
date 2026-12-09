@@ -5,6 +5,10 @@
 //            └─ ProductImage                                optionally tied to one variant
 //
 // Prices and stock live on the variant, never on the product.
+//
+// Options, values and variants are deactivated rather than deleted while a
+// variant still points at them: order items reference variants, and a
+// combination that comes back reuses its old row.
 
 /// An axis a product varies on, e.g. "Color" or "Size".
 model ProductOption {
@@ -13,6 +17,8 @@ model ProductOption {
   product       Product                     @relation(fields: [productId], references: [id], onDelete: Cascade)
   name          String
   position      Int                         @default(0)
+  /// False once removed from the product while deactivated variants still use it.
+  isActive      Boolean                     @default(true) @map("is_active")
   values        ProductOptionValue[]
   variantValues ProductVariantOptionValue[]
 
@@ -29,6 +35,8 @@ model ProductOptionValue {
   /// Hex colour or image URL for swatch pickers.
   swatch        String?
   position      Int                         @default(0)
+  /// False once removed from the option while deactivated variants still use it.
+  isActive      Boolean                     @default(true) @map("is_active")
   variantValues ProductVariantOptionValue[]
 
   @@unique([optionId, value], map: "product_option_value_option_value_uq")

@@ -33,13 +33,13 @@ import {
   useAdminProducts,
   useCategories,
 } from "@/features/admin/hooks/use-admin";
+import type { AdminProduct } from "@/features/admin/types";
 import {
   type StockFilter,
   filterAdminProducts,
   getInventoryStats,
 } from "@/features/admin/utils/stats";
 import { useSession } from "@/features/auth/hooks/use-session";
-import type { Product } from "@/features/products/types";
 import { pluralize } from "@/lib/format";
 import { PlusSignIcon, Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -55,7 +55,7 @@ const stockOptions: { value: StockFilter; label: string }[] = [
 
 type SheetState = {
   open: boolean;
-  product: Product | null;
+  product: AdminProduct | null;
   /** Bumped per open so the form remounts with fresh values. */
   key: number;
 };
@@ -101,7 +101,7 @@ function AdminProducts() {
   const visible = filterAdminProducts(products, { search, categoryId, stock });
   const filtered = search !== "" || categoryId !== null || stock !== "all";
 
-  function openSheet(product: Product | null) {
+  function openSheet(product: AdminProduct | null) {
     setSheet((current) => ({ open: true, product, key: current.key + 1 }));
   }
 

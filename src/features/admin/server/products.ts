@@ -1,4 +1,10 @@
-import { productInclude, toProduct } from "@/features/products/server/mappers";
+import {
+  type OptionInput,
+  type VariantInput,
+  adminProductInclude,
+  saveVariants,
+  toAdminProduct,
+} from "@/features/admin/server/variants";
 import { db } from "@/prisma/db";
 import type { Prisma } from "@/prisma/generated/client";
 
@@ -8,21 +14,20 @@ type ProductFields = {
   /** Category slug. */
   categoryId: string;
   description: string;
-  /** Cents; applies to every variant. */
-  price: number;
-  /** Cents, or `null` to take the product off sale. */
-  compareAtPrice: number | null;
-  /** Units for products without options. */
-  stock: number;
   featured: boolean;
   tags: string[];
   highlights: string[];
+  /** The Product's Options; none for a product sold as one Default Variant. */
+  options: OptionInput[];
+  /** One per combination of the options' values. Prices are per Variant. */
+  variants: VariantInput[];
 };
 
-type ProductUpdate = Partial<ProductFields> & {
-  /** Units per variant, for products with options. */
-  variantStock?: { id: string; stock: number }[];
-};
+/** Options and variants are saved together, or not at all. */
+type ProductUpdate = Partial<ProductFields>;
+
+/** Saving up to 100 Variants is one query each, so allow more than 5 s. */
+const VARIANT_SAVE_TIMEOUT = { timeout: 20_000 };
 
 function slugify(value: string) {
   return value
@@ -66,10 +71,10 @@ async function categoryBySlug(tx: Prisma.TransactionClient, slug: string) {
 }
 
 async function readProduct(tx: Prisma.TransactionClient, id: string) {
-  return toProduct(
+  return toAdminProduct(
     await tx.product.findUniqueOrThrow({
       where: { id },
-      include: productInclude,
+      include: adminProductInclude,
     }),
   );
 }
@@ -78,13 +83,13 @@ async function readProduct(tx: Prisma.TransactionClient, id: string) {
 async function listAdminProducts() {
   const rows = await db.product.findMany({
     where: { status: { not: "archived" } },
-    include: productInclude,
+    include: adminProductInclude,
     orderBy: { createdAt: "asc" },
   });
-  return rows.map(toProduct);
+  return rows.map(toAdminProduct);
 }
 
-/** A new, live product with one default variant and the category's image. */
+/** A new, live product with its Variants and the category's image. */
 async function createProduct(fields: ProductFields) {
   return db.$transaction(async (tx) => {
     const category = await categoryBySlug(tx, fields.categoryId);
@@ -102,21 +107,14 @@ async function createProduct(fields: ProductFields) {
         featured: fields.featured,
         status: "active",
         publishedAt: now,
-        variants: {
-          create: {
-            price: fields.price,
-            compareAtPrice: fields.compareAtPrice,
-            stock: fields.stock,
-            isDefault: true,
-          },
-        },
         images: category.image
           ? { create: { url: category.image, alt: fields.name } }
           : undefined,
       },
     });
+    await saveVariants(tx, product.id, fields.options, fields.variants);
     return readProduct(tx, product.id);
-  });
+  }, VARIANT_SAVE_TIMEOUT);
 }
 
 /** Applies the given fields; `null` when the product (or category) doesn't exist. */
@@ -124,7 +122,7 @@ async function updateProduct(id: string, update: ProductUpdate) {
   return db.$transaction(async (tx) => {
     const existing = await tx.product.findFirst({
       where: { id, status: { not: "archived" } },
-      include: { _count: { select: { options: true } } },
+      select: { id: true },
     });
     if (!existing) return null;
 
@@ -152,31 +150,11 @@ async function updateProduct(id: string, update: ProductUpdate) {
       },
     });
 
-    if (update.price !== undefined || update.compareAtPrice !== undefined)
-      await tx.productVariant.updateMany({
-        where: { productId: id },
-        data: {
-          ...(update.price !== undefined ? { price: update.price } : {}),
-          ...(update.compareAtPrice !== undefined
-            ? { compareAtPrice: update.compareAtPrice }
-            : {}),
-        },
-      });
-
-    if (existing._count.options === 0 && update.stock !== undefined)
-      await tx.productVariant.updateMany({
-        where: { productId: id, isDefault: true },
-        data: { stock: update.stock },
-      });
-
-    for (const variant of update.variantStock ?? [])
-      await tx.productVariant.updateMany({
-        where: { id: variant.id, productId: id },
-        data: { stock: variant.stock },
-      });
+    if (update.options && update.variants)
+      await saveVariants(tx, id, update.options, update.variants);
 
     return readProduct(tx, id);
-  });
+  }, VARIANT_SAVE_TIMEOUT);
 }
 
 /**

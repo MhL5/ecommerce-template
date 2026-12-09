@@ -142,7 +142,7 @@ function buildCatalog() {
         price: p.price,
         compareAtPrice: p.compareAtPrice ?? null,
         stock: variant.stock,
-        isDefault: position === 0,
+        isDefault: false,
         position,
         createdAt,
         updatedAt: createdAt,

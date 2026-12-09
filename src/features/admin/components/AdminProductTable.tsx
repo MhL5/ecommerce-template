@@ -15,14 +15,14 @@ import { isOnSale } from "@/features/products/utils/product";
 import { formatPrice } from "@/lib/format";
 import type { ReactNode } from "react";
 
-function AdminProductTable({
+function AdminProductTable<T extends Product>({
   products,
   categoryNames,
   renderActions,
 }: {
-  products: Product[];
+  products: T[];
   categoryNames: Record<string, string>;
-  renderActions?: (product: Product) => ReactNode;
+  renderActions?: (product: T) => ReactNode;
 }) {
   return (
     <Table>
