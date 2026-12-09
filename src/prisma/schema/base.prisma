@@ -13,6 +13,7 @@
 //   checkout.prisma    Discount, ShippingMethod
 //   customer.prisma    Address, WishlistItem, Cart, CartItem
 //   orders.prisma      Order, OrderItem, Payment, DiscountRedemption, …
+//   sms.prisma         SmsCodeRequest (Verification Code rate limits)
 //
 // Conventions:
 // - Table and column names stay snake_case in Postgres (`@map` / `@@map`);
