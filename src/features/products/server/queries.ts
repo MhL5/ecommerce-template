@@ -45,7 +45,8 @@ async function getCategories(): Promise<Category[]> {
 
   const rows = await db.category.findMany({
     where: { isActive: true },
-    orderBy: { position: "asc" },
+    // Same order as the admin list.
+    orderBy: [{ position: "asc" }, { createdAt: "asc" }],
     include: {
       _count: { select: { products: { where: { status: "active" } } } },
     },
