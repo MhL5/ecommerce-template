@@ -13,7 +13,12 @@ type ManualOrderStatus = Exclude<OrderStatus, "pending">;
 type OrderPaymentStatus = "pending" | "paid" | "failed" | "refunded";
 
 /** A status change after the order was placed (`order_status_event`). */
-type OrderStatusEvent = { status: OrderStatus; at: string };
+type OrderStatusEvent = {
+  status: OrderStatus;
+  at: string;
+  /** Why, e.g. "Payment failed" or "Payment not received within 30 minutes". */
+  note?: string;
+};
 
 /** Snapshot of a product at purchase time, so old orders stay accurate. */
 type OrderItem = {
@@ -76,6 +81,11 @@ type Order = {
   };
   /** Status changes after the order was placed, oldest first. */
   statusHistory: OrderStatusEvent[];
+  /**
+   * Pending Payment only: when it is cancelled if still unpaid. "Pay now"
+   * is offered until then.
+   */
+  payBy?: string;
 };
 
 export type {

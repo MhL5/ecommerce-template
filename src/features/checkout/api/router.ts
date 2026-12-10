@@ -2,6 +2,7 @@ import {
   checkDiscount,
   findDiscountCode,
 } from "@/features/checkout/server/discounts";
+import { payOrder } from "@/features/checkout/server/pay-order";
 import {
   CheckoutError,
   placeOrder,
@@ -69,6 +70,26 @@ const checkoutRouter = {
           });
         throw error;
       }
+    }),
+
+  /**
+   * "Pay now": a new payment attempt for a Pending Payment order that hasn't
+   * expired. The owner (or anyone, for a Guest order) gets `{ redirectUrl }`.
+   */
+  payOrder: publicProcedure
+    .meta(openapi({ method: "POST", path: "/checkout/orders/{id}/pay" }))
+    .input(z.object({ id: z.uuid() }))
+    .handler(async ({ input, context, errors }) => {
+      let result;
+      try {
+        result = await payOrder(input.id, context.session?.user.id ?? null);
+      } catch (error) {
+        if (error instanceof CheckoutError)
+          throw errors.CONFLICT({ message: error.message, cause: error });
+        throw error;
+      }
+      if (!result) throw errors.NOT_FOUND();
+      return result;
     }),
 };
 

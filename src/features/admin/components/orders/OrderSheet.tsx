@@ -140,8 +140,9 @@ function OrderSheet({
                 <div className="flex flex-col gap-1 text-sm">
                   <span className="font-medium">Fulfilment</span>
                   <span className="text-muted-foreground">
-                    Processing → Shipped → Delivered. Orders can be cancelled
-                    until they ship.
+                    Pending payment → Processing → Shipped → Delivered. Paid
+                    orders can be cancelled until they ship; unpaid ones are
+                    cancelled automatically.
                   </span>
                 </div>
               </div>
@@ -150,7 +151,7 @@ function OrderSheet({
               {STATUS_FLOW[order.status].length === 0 ? (
                 <p className="me-auto self-center text-sm text-muted-foreground">
                   {order.status === "pending"
-                    ? "Waiting for the customer’s payment."
+                    ? `Waiting for the customer’s payment${order.payBy ? ` until ${formatDateTime(order.payBy)}` : ""}; cancelled and restocked automatically if it doesn’t arrive.`
                     : `${ORDER_STATUS_LABELS[order.status]} — nothing left to do.`}
                 </p>
               ) : (

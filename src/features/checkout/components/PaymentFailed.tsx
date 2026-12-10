@@ -11,8 +11,15 @@ import {
 } from "@/components/ui/empty";
 import { Link } from "@/components/ui/link";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PayNowButton } from "@/features/checkout/components/PayNowButton";
+import { cancellationNote } from "@/features/orders/components/OrderStatusNote";
 import { useOrder } from "@/features/orders/hooks/use-orders";
-import { formatPrice } from "@/lib/format";
+import type { Order } from "@/features/orders/types";
+import {
+  PAYMENT_EXPIRED_NOTE,
+  PENDING_PAYMENT_TTL_MINUTES,
+} from "@/features/orders/utils/payment-deadline";
+import { formatDateTime, formatPrice } from "@/lib/format";
 import { CreditCardNotAcceptIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useSearchParams } from "next/navigation";
@@ -27,9 +34,27 @@ function PaymentFailedSkeleton() {
   );
 }
 
-/** Reads `?order=` (so it renders inside Suspense) after a failed payment. */
+/** What to tell the buyer about the order behind a failed payment. */
+function describe(order: Order | undefined, expired: boolean) {
+  if (!order) return "We couldn’t confirm a payment for this order.";
+  const which = `Order ${order.number} (${formatPrice(order.totals.total)})`;
+  if (expired || cancellationNote(order) === PAYMENT_EXPIRED_NOTE)
+    return `${which} wasn’t paid within ${PENDING_PAYMENT_TTL_MINUTES} minutes of being placed, so it was cancelled and its items went back in stock. The payment wasn’t accepted.`;
+  if (order.status === "cancelled")
+    return `${which} wasn’t paid, so it was cancelled and its items went back in stock.`;
+  if (order.status === "pending")
+    return `${which} hasn’t been paid yet. Its items are held until ${order.payBy ? formatDateTime(order.payBy) : "the payment window closes"}; pay now to keep them.`;
+  return `${which} hasn’t been paid, so it won’t be sent.`;
+}
+
+/**
+ * Reads `?order=` and `?reason=expired` (so it renders inside Suspense) after
+ * a failed payment.
+ */
 function PaymentFailed() {
-  const orderId = useSearchParams().get("order");
+  const params = useSearchParams();
+  const orderId = params.get("order");
+  const expired = params.get("reason") === "expired";
   const { order, hydrated } = useOrder(orderId);
 
   if (!hydrated) return <PaymentFailedSkeleton />;
@@ -40,16 +65,23 @@ function PaymentFailed() {
         <EmptyMedia variant="icon">
           <HugeiconsIcon icon={CreditCardNotAcceptIcon} strokeWidth={2} />
         </EmptyMedia>
-        <EmptyTitle>Your payment didn’t go through</EmptyTitle>
+        <EmptyTitle>
+          {expired
+            ? "This order has expired"
+            : "Your payment didn’t go through"}
+        </EmptyTitle>
         <EmptyDescription>
-          {order
-            ? `Order ${order.number} (${formatPrice(order.totals.total)}) hasn’t been paid, so it won’t be sent.`
-            : "We couldn’t confirm a payment for this order."}{" "}
-          If money left your account, your bank returns it within 72 hours.
+          {describe(order, expired)} If money left your account, your bank
+          returns it within 72 hours.
         </EmptyDescription>
       </EmptyHeader>
-      <EmptyContent className="flex-row justify-center">
-        <Button nativeButton={false} render={<Link href="/products" />}>
+      <EmptyContent className="flex-row flex-wrap justify-center">
+        {order && <PayNowButton order={order} />}
+        <Button
+          variant={order?.status === "pending" ? "outline" : "default"}
+          nativeButton={false}
+          render={<Link href="/products" />}
+        >
           Continue shopping
         </Button>
         <Button

@@ -3,6 +3,7 @@ import { Link } from "@/components/ui/link";
 import { Separator } from "@/components/ui/separator";
 import { AddressLines } from "@/features/addresses/components/AddressLines";
 import { OrderTotals } from "@/features/cart/components/OrderTotals";
+import { OrderStatusNote } from "@/features/orders/components/OrderStatusNote";
 import { OrderTimeline } from "@/features/orders/components/OrderTimeline";
 import type { Order, OrderPaymentStatus } from "@/features/orders/types";
 import { formatPrice } from "@/lib/format";
@@ -43,6 +44,7 @@ function OrderDetails({
 }) {
   return (
     <div className={cn("@container flex flex-col gap-6", className)}>
+      <OrderStatusNote order={order} />
       <OrderTimeline order={order} />
 
       <Separator />

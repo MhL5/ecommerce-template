@@ -20,6 +20,7 @@ import { Link } from "@/components/ui/link";
 import { AccountOrdersSkeleton } from "@/features/account/components/AccountSkeleton";
 import { useSession } from "@/features/auth/hooks/use-session";
 import type { PublicUser } from "@/features/auth/types";
+import { PayNowButton } from "@/features/checkout/components/PayNowButton";
 import { CancelOrderButton } from "@/features/orders/components/CancelOrderButton";
 import { OrderDetails } from "@/features/orders/components/OrderDetails";
 import { OrderStatusBadge } from "@/features/orders/components/OrderStatusBadge";
@@ -117,7 +118,8 @@ function OrderList({ user, orders }: { user: PublicUser; orders: Order[] }) {
                   <AccordionContent className="pt-2 pb-6">
                     <div className="flex flex-col gap-4">
                       <OrderDetails order={order} />
-                      <div className="flex justify-end">
+                      <div className="flex justify-end gap-2">
+                        <PayNowButton order={order} size="sm" />
                         <CancelOrderButton order={order} />
                       </div>
                     </div>

@@ -4,6 +4,7 @@ import type {
   OrderPaymentStatus,
   OrderStatus,
 } from "@/features/orders/types";
+import { paymentDeadline } from "@/features/orders/utils/payment-deadline";
 import type {
   OrderStatus as DbOrderStatus,
   PaymentStatus as DbPaymentStatus,
@@ -105,10 +106,20 @@ function toOrder(row: OrderRow): Order {
       .map((event) => ({
         status: toStatus(event.status),
         at: event.createdAt.toISOString(),
+        ...(event.note ? { note: event.note } : {}),
       })),
   };
   if (row.discountCode) order.discountCode = row.discountCode;
+  if (order.status === "pending")
+    order.payBy = paymentDeadline(row.createdAt).toISOString();
   return order;
 }
 
-export { orderInclude, toAddressSnapshot, toOrder, toStatus, type OrderRow };
+export {
+  orderInclude,
+  toAddressSnapshot,
+  toOrder,
+  toOrderAddress,
+  toStatus,
+  type OrderRow,
+};

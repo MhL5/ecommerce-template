@@ -49,6 +49,18 @@ function usePlaceOrder() {
   );
 }
 
+/**
+ * "Pay now" for a Pending Payment order: resolves to `{ redirectUrl }`, the
+ * gateway to send the shopper to.
+ */
+function usePayOrder() {
+  const mutation = useMutation(orpc.checkout.payOrder.mutationOptions());
+  return {
+    payOrder: (id: string) => mutation.mutateAsync({ id }),
+    isPending: mutation.isPending,
+  };
+}
+
 /** Every promo code, for the admin. */
 function useDiscountCodes() {
   const { data, isSuccess } = useQuery(
@@ -90,6 +102,7 @@ function useDiscountActions() {
 export {
   useDiscountActions,
   useDiscountCodes,
+  usePayOrder,
   usePlaceOrder,
   useShippingMethods,
   useValidateDiscount,
