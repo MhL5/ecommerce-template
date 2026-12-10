@@ -8,6 +8,7 @@ import {
   hasOptions,
   toProductAttributeRows,
 } from "@/features/admin/utils/attribute-values";
+import { slugify } from "@/features/admin/utils/slug";
 import { db } from "@/prisma/db";
 import type { Prisma } from "@/prisma/generated/client";
 
@@ -91,16 +92,6 @@ async function readAttribute(id: string) {
     include: attributeInclude,
   });
   return row ? toAdminAttribute(row, await usage([id])) : null;
-}
-
-function slugify(value: string) {
-  return value
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^\w\s-]/g, "")
-    .trim()
-    .replace(/[\s_]+/g, "-")
-    .replace(/-+/g, "-");
 }
 
 /** An Attribute slug no other Attribute uses. */
