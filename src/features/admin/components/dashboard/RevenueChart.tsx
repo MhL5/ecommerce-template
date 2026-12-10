@@ -35,7 +35,8 @@ function RevenueChart({ data }: { data: RevenuePoint[] }) {
       <CardHeader>
         <CardTitle>Revenue</CardTitle>
         <CardDescription>
-          Last 30 days · {formatPrice(total)} excluding cancelled orders
+          Last 30 days · {formatPrice(total)} excluding cancelled and refunded
+          orders
         </CardDescription>
       </CardHeader>
       <CardContent>

@@ -54,6 +54,13 @@ function useCancelOrder() {
   };
 }
 
+/** What shipping (`trackingCode`, `deliveryCompany`) or refunding (`note`) records. */
+type StatusDetails = {
+  trackingCode?: string;
+  deliveryCompany?: string;
+  note?: string;
+};
+
 /** The admin moves an order along its status flow. */
 function useSetOrderStatus() {
   const onUpdated = useOrderUpdated();
@@ -61,8 +68,11 @@ function useSetOrderStatus() {
     orpc.admin.orders.setStatus.mutationOptions({ onSuccess: onUpdated }),
   );
   return {
-    setOrderStatus: (id: string, status: ManualOrderStatus) =>
-      mutation.mutateAsync({ id, status }),
+    setOrderStatus: (
+      id: string,
+      status: ManualOrderStatus,
+      details: StatusDetails = {},
+    ) => mutation.mutateAsync({ id, status, ...details }),
     isPending: mutation.isPending,
   };
 }

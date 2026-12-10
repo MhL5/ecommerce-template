@@ -49,6 +49,7 @@ const statusFilters: StatusFilter[] = [
   "shipped",
   "delivered",
   "cancelled",
+  "refunded",
 ];
 
 function matches(order: Order, search: string) {

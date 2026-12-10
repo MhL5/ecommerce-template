@@ -108,6 +108,7 @@ const statusOrder: OrderStatus[] = [
   "shipped",
   "delivered",
   "cancelled",
+  "refunded",
 ];
 
 function Dashboard() {
@@ -140,13 +141,13 @@ function Dashboard() {
           label="Revenue"
           value={formatPrice(kpis.revenue.value)}
           change={kpis.revenue.change}
-          footnote="Last 30 days, excl. cancelled"
+          footnote="Last 30 days, excl. cancelled & refunded"
         />
         <KpiCard
           label="Orders"
           value={String(kpis.orders.value)}
           change={kpis.orders.change}
-          footnote="Last 30 days, excl. cancelled"
+          footnote="Last 30 days, excl. cancelled & refunded"
         />
         <KpiCard
           label="Average order"

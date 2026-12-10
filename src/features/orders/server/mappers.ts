@@ -20,9 +20,8 @@ const orderInclude = {
 
 type OrderRow = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
 
-/** Folds the database statuses the shop doesn't use into ones it does. */
+/** The shop uses every database status (`refunded` included). */
 function toStatus(status: DbOrderStatus): OrderStatus {
-  if (status === "refunded") return "cancelled";
   return status;
 }
 
@@ -81,6 +80,8 @@ function toOrder(row: OrderRow): Order {
     })),
     shippingAddress: toOrderAddress(row.shippingAddress),
     shippingMethod: row.shippingMethodName,
+    ...(row.trackingCode ? { trackingCode: row.trackingCode } : {}),
+    ...(row.deliveryCompany ? { deliveryCompany: row.deliveryCompany } : {}),
     totals: {
       subtotal: row.subtotal,
       discount: row.discountTotal,
@@ -105,10 +106,22 @@ function toOrder(row: OrderRow): Order {
       .map((event) => ({
         status: toStatus(event.status),
         at: event.createdAt.toISOString(),
+        // Only the refund note is meant for the buyer; other notes are
+        // internal ("Cancelled and restocked", …).
+        ...(event.status === "refunded" && event.note
+          ? { note: event.note }
+          : {}),
       })),
   };
   if (row.discountCode) order.discountCode = row.discountCode;
   return order;
 }
 
-export { orderInclude, toAddressSnapshot, toOrder, toStatus, type OrderRow };
+export {
+  orderInclude,
+  toAddressSnapshot,
+  toOrder,
+  toPaymentStatus,
+  toStatus,
+  type OrderRow,
+};

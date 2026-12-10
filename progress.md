@@ -50,7 +50,13 @@ Server Components ──"use cache" queries ───────┘        │
   to sign in.
 - New orders start as `pending` (Pending Payment) with a pending Payment row;
   the payment callback moves them to `processing` once the gateway verifies
-  the payment. The DB's `refunded` status is not produced by the app yet.
+  the payment.
+- Shipping an order needs a Tracking Code (optional delivery company name),
+  stored on the order and shown to the buyer. An Admin marks a paid Cancelled
+  or Delivered order Refunded once the money went back outside the store
+  (optional note); it never restocks and sets the payment to fully refunded.
+  The allowed status changes live in one table
+  (`src/features/orders/utils/status.ts`).
 - Deleting a product in the admin archives it (`status = archived`): it leaves
   the shop, carts and wishlists, while old orders keep their snapshot.
 - Seeded `rating_average` / `review_count` stand for more reviews than exist as
@@ -97,8 +103,8 @@ Server Components ──"use cache" queries ───────┘        │
 
 ### Before launch
 
-- [ ] Order lifecycle: payment-failure and abandoned-order handling; admin
-      refund and partial-fulfilment actions.
+- [ ] Order lifecycle: payment-failure and abandoned-order handling;
+      partial fulfilment. (Manual Refunded is done, #16.)
 - [ ] Shipping: by method only (no zones, countries or weight-based
       rates). Prices include VAT, so there is no tax line.
 - [ ] Tests for checkout (stock taking, discount limits, totals) and the

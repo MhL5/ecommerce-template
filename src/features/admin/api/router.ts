@@ -170,7 +170,13 @@ async function savingVariants<T>(
   }
 }
 
-const orderStatus = z.enum(["processing", "shipped", "delivered", "cancelled"]);
+const orderStatus = z.enum([
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+  "refunded",
+]);
 const reviewStatus = z.enum(["pending", "published", "rejected"]);
 
 /** `YYYY-MM-DD` → midnight UTC. */
@@ -262,23 +268,46 @@ const orders = {
       return rows.map(toOrder);
     }),
 
-  /** Processing → shipped → delivered, or processing → cancelled (restocks). */
+  /**
+   * Processing → shipped (needs `trackingCode`) → delivered, or processing →
+   * cancelled (restocks). Cancelled or delivered → refunded (money returned
+   * outside the store; optional `note`, never restocks).
+   */
   setStatus: adminProcedure
     .meta(openapi({ method: "POST", path: "/admin/orders/{id}/status" }))
-    .input(id.extend({ status: orderStatus }))
+    .input(
+      id.extend({
+        status: orderStatus,
+        trackingCode: z.string().trim().max(64).optional(),
+        deliveryCompany: z.string().trim().max(64).optional(),
+        note: z.string().trim().max(500).optional(),
+      }),
+    )
     .handler(async ({ input, context, errors }) => {
+      const { id: orderId, status, ...details } = input;
       const result = await changeOrderStatus(
-        input.id,
-        input.status,
+        orderId,
+        status,
         context.user.id,
+        details,
       );
-      if (!result.ok)
-        throw result.reason === "not-found"
-          ? errors.NOT_FOUND()
-          : errors.CONFLICT({
-              message: "The order can’t move to that status",
-            });
-      return result.order;
+      if (result.ok) return result.order;
+      switch (result.reason) {
+        case "not-found":
+          throw errors.NOT_FOUND();
+        case "tracking-code-required":
+          throw errors.BAD_REQUEST({
+            message: "Enter the tracking code to mark the order as shipped",
+          });
+        case "not-paid":
+          throw errors.CONFLICT({
+            message: "This order was never paid, so there is nothing to refund",
+          });
+        case "invalid-transition":
+          throw errors.CONFLICT({
+            message: "The order can’t move to that status",
+          });
+      }
     }),
 };
 

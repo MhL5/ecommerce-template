@@ -1,10 +1,10 @@
 /**
  * Statuses the shop uses: placed orders start `pending` (Pending Payment) and
- * move to `processing` once the payment is verified. (The database also knows
- * `refunded`; the API reports it as `cancelled`.)
+ * move to `processing` once the payment is verified. A cancelled or delivered
+ * order becomes `refunded` once an Admin records the money as returned.
  */
 type OrderStatus =
-  "pending" | "processing" | "shipped" | "delivered" | "cancelled";
+  "pending" | "processing" | "shipped" | "delivered" | "cancelled" | "refunded";
 
 /** Statuses an Admin or customer can move an order to (not `pending`). */
 type ManualOrderStatus = Exclude<OrderStatus, "pending">;
@@ -13,7 +13,12 @@ type ManualOrderStatus = Exclude<OrderStatus, "pending">;
 type OrderPaymentStatus = "pending" | "paid" | "failed" | "refunded";
 
 /** A status change after the order was placed (`order_status_event`). */
-type OrderStatusEvent = { status: OrderStatus; at: string };
+type OrderStatusEvent = {
+  status: OrderStatus;
+  at: string;
+  /** e.g. the bank reference an Admin noted when refunding. */
+  note?: string;
+};
 
 /** Snapshot of a product at purchase time, so old orders stay accurate. */
 type OrderItem = {
@@ -58,6 +63,10 @@ type Order = {
   shippingAddress: OrderAddress;
   /** Name of the shipping method at checkout, e.g. "Express". */
   shippingMethod: string;
+  /** Set once the order ships. */
+  trackingCode?: string;
+  /** Free-text delivery company name, if the Admin gave one when shipping. */
+  deliveryCompany?: string;
   totals: {
     subtotal: number;
     /** Toman off from a discount code (0 when none was used). */

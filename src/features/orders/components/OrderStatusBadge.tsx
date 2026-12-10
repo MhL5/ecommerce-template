@@ -7,6 +7,7 @@ const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   shipped: "Shipped",
   delivered: "Delivered",
   cancelled: "Cancelled",
+  refunded: "Refunded",
 };
 
 const variants = {
@@ -15,6 +16,7 @@ const variants = {
   shipped: "default",
   delivered: "secondary",
   cancelled: "destructive",
+  refunded: "secondary",
 } as const satisfies Record<OrderStatus, string>;
 
 function OrderStatusBadge({ status }: { status: OrderStatus }) {
