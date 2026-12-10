@@ -81,8 +81,14 @@ describe("placeOrder", () => {
       paymentStatus: "pending",
       subtotal: 40_000,
     });
+    // A Product without Options: the line still points at its Default Variant.
     expect(row.items).toEqual([
-      expect.objectContaining({ productId, quantity: 2, unitPrice: 20_000 }),
+      expect.objectContaining({
+        productId,
+        variantId,
+        quantity: 2,
+        unitPrice: 20_000,
+      }),
     ]);
     // One pending Payment for the gateway the shopper is sent to.
     expect(row.payments).toEqual([
@@ -95,6 +101,22 @@ describe("placeOrder", () => {
     expect(redirectUrl).toContain(row.payments[0]!.providerReference);
     expect(await stock()).toBe(8);
     expect(await db.cartItem.count()).toBe(0);
+  });
+
+  it("restocks a Product without Options when its order is cancelled", async () => {
+    const user = await createUser();
+    await addToCart({ userId: user.id }, variantId, 3);
+    const { order } = await placeOrder(
+      placeOrderInput({ email: user.email }),
+      user.id,
+    );
+    await pay(order.id);
+    expect(await stock()).toBe(7);
+
+    const result = await changeOrderStatus(order.id, "cancelled", user.id);
+
+    expect(result.ok).toBe(true);
+    expect(await stock()).toBe(10);
   });
 
   describe("per-customer discount limit", () => {

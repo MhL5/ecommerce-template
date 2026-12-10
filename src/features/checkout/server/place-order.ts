@@ -110,6 +110,9 @@ async function placeOrder(input: PlaceOrderInput, userId: string | null) {
 
   const order = await db.$transaction(async (tx) => {
     // Take stock first; a line that no longer fits aborts the whole order.
+    // Every line is saved with the Variant it took stock from (the Default
+    // Variant for a Product without Options), so cancelling can return it.
+    const variantIds: string[] = [];
     for (const item of cart.items) {
       const variantId =
         item.variantId ??
@@ -141,6 +144,7 @@ async function placeOrder(input: PlaceOrderInput, userId: string | null) {
           `Only a few of ${item.product.name} are left — update your cart and try again`,
           "cart",
         );
+      variantIds.push(variantId);
     }
 
     if (discountId) {
@@ -197,9 +201,9 @@ async function placeOrder(input: PlaceOrderInput, userId: string | null) {
         shippingAddress: toAddressSnapshot(input),
         createdAt: placedAt,
         items: {
-          create: cart.items.map((item) => ({
+          create: cart.items.map((item, index) => ({
             productId: item.productId,
-            variantId: item.variantId ?? null,
+            variantId: variantIds[index]!,
             productName: item.product.name,
             productSlug: item.product.slug,
             brandName: item.product.brand || null,
