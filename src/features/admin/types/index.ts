@@ -26,12 +26,40 @@ type AdminVariant = {
   isActive: boolean;
 };
 
+type AttributeType = "text" | "number" | "boolean" | "select" | "multiselect";
+
+/** A shop-wide Attribute with its allowed values and how much it is used. */
+type AdminAttribute = {
+  id: string;
+  /** Used in listing filter URLs; kept when the Attribute is renamed. */
+  slug: string;
+  name: string;
+  type: AttributeType;
+  /** Shown after number values, e.g. "g". */
+  unit: string | null;
+  isFilterable: boolean;
+  /** Products (not deleted) that have a value for it. */
+  productCount: number;
+  /** Allowed values of `select` / `multiselect` Attributes, in order. */
+  options: { id: string; value: string; productCount: number }[];
+};
+
+/**
+ * A Product's value for one Attribute: text, a number (in the Attribute's
+ * unit), yes / no, or the chosen option ids (one for `select`).
+ */
+type AttributeValue = string | number | boolean | string[];
+
+type AttributeValueInput = { attributeId: string; value: AttributeValue };
+
 /** One image of a Product's gallery. */
 type AdminImage = { id: string; url: string; alt: string };
 
 /** A product as the shop shows it, plus what the admin form edits. */
 type AdminProduct = Product & {
   variantSetup: { options: AdminOption[]; variants: AdminVariant[] };
+  /** Product-level Attribute values, in display order. */
+  attributeValues: AttributeValueInput[];
   /** The Product's images in shop order; the first is the cover. */
   gallery: AdminImage[];
 };
@@ -97,6 +125,7 @@ type AdminShippingMethodInput = Omit<
 >;
 
 export type {
+  AdminAttribute,
   AdminBrand,
   AdminBrandInput,
   AdminCategory,
@@ -107,4 +136,7 @@ export type {
   AdminShippingMethod,
   AdminShippingMethodInput,
   AdminVariant,
+  AttributeType,
+  AttributeValue,
+  AttributeValueInput,
 };

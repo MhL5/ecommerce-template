@@ -31,6 +31,7 @@ import { Switch } from "@/components/ui/switch";
 import { TextField } from "@/components/ui/text-field";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { AttributesSection } from "@/features/admin/components/products/AttributesSection";
 import {
   type ImageDraft,
   ImagesSection,
@@ -41,7 +42,12 @@ import {
   useCategories,
   useProductActions,
 } from "@/features/admin/hooks/use-admin";
+import { useAdminAttributes } from "@/features/admin/hooks/use-attributes";
 import type { AdminProduct } from "@/features/admin/types";
+import {
+  toAttributeDrafts,
+  validateAttributeDrafts,
+} from "@/features/admin/utils/attribute-form";
 import { toastError } from "@/features/admin/utils/errors";
 import {
   type ProductFormErrors,
@@ -86,6 +92,13 @@ function ProductFormSheet({
     options: {},
     variants: {},
   });
+  const [attributeDrafts, setAttributeDrafts] = useState(() =>
+    toAttributeDrafts(product?.attributeValues),
+  );
+  const [attributeErrors, setAttributeErrors] = useState<
+    Record<string, string>
+  >({});
+  const { attributes, hydrated: attributesLoaded } = useAdminAttributes();
   const saved = product?.variantSetup.options ?? [];
   const options = resolveOptions(setup.options, saved);
   const rows = variantRows(options, setup.variants);
@@ -117,7 +130,12 @@ function ProductFormSheet({
     setSetupErrors(
       variants.success ? { options: {}, variants: {} } : variants.errors,
     );
-    if (!result.success || !variants.success) {
+    const attributeValues = validateAttributeDrafts(
+      attributeDrafts,
+      attributes,
+    );
+    setAttributeErrors(attributeValues.success ? {} : attributeValues.errors);
+    if (!result.success || !variants.success || !attributeValues.success) {
       if (!result.success) setErrors(result.errors);
       const form = event.currentTarget;
       requestAnimationFrame(() =>
@@ -126,6 +144,11 @@ function ProductFormSheet({
       return;
     }
 
+    // Until the Attributes have loaded, leave the Product's values untouched.
+    const attributeFields = attributesLoaded
+      ? { attributes: attributeValues.data }
+      : {};
+
     setSaving(true);
     try {
       if (product) {
@@ -133,6 +156,7 @@ function ProductFormSheet({
           id: product.id,
           ...result.data,
           ...variants.data,
+          ...attributeFields,
         });
         toast.add({
           type: "success",
@@ -143,6 +167,7 @@ function ProductFormSheet({
         const created = await createProduct({
           ...result.data,
           ...variants.data,
+          ...attributeFields,
           images: images.flatMap((image) =>
             image.key ? [{ key: image.key, alt: image.alt }] : [],
           ),
@@ -284,6 +309,18 @@ function ProductFormSheet({
                     ),
                     general: undefined,
                   }));
+                }}
+              />
+
+              <FieldSeparator>Attributes</FieldSeparator>
+
+              <AttributesSection
+                attributes={attributes}
+                drafts={attributeDrafts}
+                errors={attributeErrors}
+                onChange={(next) => {
+                  setAttributeDrafts(next);
+                  setAttributeErrors({});
                 }}
               />
 

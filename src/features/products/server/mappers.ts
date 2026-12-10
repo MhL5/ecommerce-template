@@ -50,6 +50,29 @@ function toSpecs(rows: AttributeValueRow[]): ProductSpec[] {
   return [...specs.values()];
 }
 
+/** Filterable Attribute values by slug, for listing filters. */
+function toFacetValues(rows: AttributeValueRow[]): Product["facetValues"] {
+  const values: Product["facetValues"] = {};
+  for (const row of rows) {
+    const { slug, isFilterable } = row.attribute;
+    if (!isFilterable) continue;
+    if (row.valueNumber !== null) {
+      values[slug] = Number(row.valueNumber.toString());
+      continue;
+    }
+    const value =
+      row.valueBoolean !== null
+        ? row.valueBoolean
+          ? "yes"
+          : "no"
+        : (row.valueText ?? row.option?.value);
+    if (value === undefined) continue;
+    const list = values[slug];
+    values[slug] = Array.isArray(list) ? [...list, value] : [value];
+  }
+  return values;
+}
+
 /**
  * The shop's view of a product. Price and sale price come from the default
  * variant; stock is the sum over active variants. Options and variants are
@@ -77,6 +100,7 @@ function toProduct(row: ProductRow): Product {
     tags: row.tags,
     featured: row.featured,
     createdAt: (row.publishedAt ?? row.createdAt).toISOString(),
+    facetValues: toFacetValues(row.attributeValues),
   };
   if (main?.compareAtPrice != null)
     product.compareAtPrice = main.compareAtPrice;

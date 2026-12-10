@@ -28,6 +28,10 @@ const productQuerySchema = z.object({
   minRating: z.number().min(0).max(5).nullable().default(null),
   inStock: z.boolean().default(false),
   onSale: z.boolean().default(false),
+  /** By Attribute slug: accepted values, or one `min..max` for numbers. */
+  attributes: z
+    .record(z.string().max(80), z.array(z.string().max(200)).max(50))
+    .default({}),
   sort: z.enum(sortValues).default("featured"),
   page: z.number().int().positive().default(1),
 });

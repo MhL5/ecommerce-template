@@ -13,11 +13,15 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
 import { useProductQuery } from "@/features/products/hooks/use-product-query";
-import type { CategoryId } from "@/features/products/types";
+import type { AttributeFacet, CategoryId } from "@/features/products/types";
+import {
+  formatRange,
+  parseRange,
+} from "@/features/products/utils/attribute-filters";
 import { countActiveFilters } from "@/features/products/utils/query";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useId, useState } from "react";
+import { Fragment, useId, useState } from "react";
 
 type FilterOptions = {
   categories: { id: CategoryId; name: string }[];
@@ -26,6 +30,8 @@ type FilterOptions = {
   brandCounts: Record<string, number>;
   /** Slider bounds in Toman. */
   priceRange: { min: number; max: number };
+  /** Filterable Attributes, after the built-in filters. */
+  attributes: AttributeFacet[];
 };
 
 const ratingOptions = [
@@ -94,6 +100,113 @@ function PriceFilter({ priceRange }: Pick<FilterOptions, "priceRange">) {
   );
 }
 
+type RangeFacet = Extract<AttributeFacet, { kind: "range" }>;
+type ValuesFacet = Extract<AttributeFacet, { kind: "values" }>;
+
+/** A number Attribute as a two-thumb slider, like the price filter. */
+function AttributeRangeFilter({ facet }: { facet: RangeFacet }) {
+  const { query, setQuery } = useProductQuery();
+  const range = parseRange(query.attributes[facet.slug]?.[0]);
+  const current: [number, number] = [
+    range?.min ?? facet.min,
+    range?.max ?? facet.max,
+  ];
+  const [value, setValue] = useState(current);
+  const [synced, setSynced] = useState(current.join("|"));
+
+  // Follow the URL when it changes elsewhere (chips, clear all, back button).
+  if (current.join("|") !== synced) {
+    setSynced(current.join("|"));
+    setValue(current);
+  }
+
+  const unit = facet.unit ? ` ${facet.unit}` : "";
+  return (
+    <FieldSet>
+      <FieldLegend variant="label">{facet.name}</FieldLegend>
+      <Slider
+        min={facet.min}
+        max={facet.max}
+        step={facet.step}
+        value={value}
+        onValueChange={(next) => setValue(next as [number, number])}
+        onValueCommitted={(next) => {
+          const [min, max] = next as [number, number];
+          const others = { ...query.attributes };
+          delete others[facet.slug];
+          const bounded = {
+            min: min <= facet.min ? null : min,
+            max: max >= facet.max ? null : max,
+          };
+          setQuery({
+            attributes:
+              bounded.min === null && bounded.max === null
+                ? others
+                : { ...others, [facet.slug]: [formatRange(bounded)] },
+          });
+        }}
+        aria-label={`${facet.name} range`}
+      />
+      <div className="flex justify-between text-sm text-muted-foreground tabular-nums">
+        <span>
+          {value[0]}
+          {unit}
+        </span>
+        <span>
+          {value[1]}
+          {unit}
+        </span>
+      </div>
+    </FieldSet>
+  );
+}
+
+/** A select / multiselect / text / yes-no Attribute as checkboxes. */
+function AttributeValuesFilter({
+  facet,
+  uid,
+}: {
+  facet: ValuesFacet;
+  uid: string;
+}) {
+  const { query, setQuery } = useProductQuery();
+  const selected = query.attributes[facet.slug] ?? [];
+  return (
+    <FieldSet>
+      <FieldLegend variant="label">{facet.name}</FieldLegend>
+      <FieldGroup data-slot="checkbox-group" className="gap-3">
+        {facet.values.map((entry, index) => {
+          const id = `${uid}-attr-${facet.slug}-${index}`;
+          return (
+            <Field key={entry.value} orientation="horizontal">
+              <Checkbox
+                id={id}
+                aria-label={`${facet.name}: ${entry.label}`}
+                checked={selected.includes(entry.value)}
+                onCheckedChange={(checked) => {
+                  const values = toggle(selected, entry.value, checked);
+                  const others = { ...query.attributes };
+                  delete others[facet.slug];
+                  setQuery({
+                    attributes:
+                      values.length > 0
+                        ? { ...others, [facet.slug]: values }
+                        : others,
+                  });
+                }}
+              />
+              <FieldLabel htmlFor={id} className="font-normal">
+                {entry.label}
+              </FieldLabel>
+              <Count value={entry.count} />
+            </Field>
+          );
+        })}
+      </FieldGroup>
+    </FieldSet>
+  );
+}
+
 function ProductFilters({
   options,
   className,
@@ -124,6 +237,7 @@ function ProductFilters({
               minRating: null,
               inStock: false,
               onSale: false,
+              attributes: {},
             })
           }
         >
@@ -250,6 +364,17 @@ function ProductFilters({
           })}
         </FieldGroup>
       </FieldSet>
+
+      {options.attributes.map((facet) => (
+        <Fragment key={facet.slug}>
+          <Separator />
+          {facet.kind === "range" ? (
+            <AttributeRangeFilter facet={facet} />
+          ) : (
+            <AttributeValuesFilter facet={facet} uid={uid} />
+          )}
+        </Fragment>
+      ))}
     </FieldGroup>
   );
 }

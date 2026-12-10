@@ -1,10 +1,19 @@
 import type {
+  AttributeFacet,
   CategoryId,
+  FilterableAttribute,
   Product,
   ProductQuery,
   ProductQueryResult,
   ProductSort,
 } from "@/features/products/types";
+import {
+  appendAttributeParams,
+  attributeValueLabel,
+  matchesAttributeFilters,
+  parseAttributeParams,
+  rangeStep,
+} from "@/features/products/utils/attribute-filters";
 import { isOnSale } from "@/features/products/utils/product";
 import type { Route } from "next";
 
@@ -28,6 +37,7 @@ const DEFAULT_QUERY: ProductQuery = {
   minRating: null,
   inStock: false,
   onSale: false,
+  attributes: {},
   sort: "featured",
   page: 1,
 };
@@ -77,6 +87,7 @@ function parseProductQuery(params: RawSearchParams): ProductQuery {
     minRating: rating === null ? null : Math.min(rating, 5),
     inStock: first(params["stock"]) === "1",
     onSale: first(params["sale"]) === "1",
+    attributes: parseAttributeParams(params),
     sort: isSort(sort) ? sort : "featured",
     page: Math.max(1, page),
   };
@@ -96,6 +107,7 @@ function serializeProductQuery(query: Partial<ProductQuery>) {
   if (query.minRating != null) params.set("rating", String(query.minRating));
   if (query.inStock) params.set("stock", "1");
   if (query.onSale) params.set("sale", "1");
+  appendAttributeParams(params, query.attributes);
   if (query.sort && query.sort !== "featured") params.set("sort", query.sort);
   if (query.page && query.page > 1) params.set("page", String(query.page));
   return params.toString();
@@ -140,6 +152,7 @@ function filterProducts(products: Product[], query: ProductQuery) {
       return false;
     if (query.inStock && product.stock <= 0) return false;
     if (query.onSale && !isOnSale(product)) return false;
+    if (!matchesAttributeFilters(product, query.attributes)) return false;
     return true;
   });
 }
@@ -213,8 +226,87 @@ function getFacetCounts(products: Product[], query: ProductQuery) {
   return { categories, brands };
 }
 
+/**
+ * One sidebar section per filterable Attribute that some Product has a value
+ * for. Value counts ignore the Attribute's own selection, like the other
+ * facets; number Attributes get a range over the whole catalogue.
+ */
+function getAttributeFacets(
+  products: Product[],
+  query: ProductQuery,
+  attributes: FilterableAttribute[],
+): AttributeFacet[] {
+  const facets: AttributeFacet[] = [];
+  for (const attribute of attributes) {
+    const { slug, name } = attribute;
+    const all = products.flatMap((product) => {
+      const value = product.facetValues[slug];
+      return value === undefined ? [] : [value];
+    });
+    if (all.length === 0) continue;
+
+    if (attribute.type === "number") {
+      const numbers = all.filter((value) => typeof value === "number");
+      const min = Math.min(...numbers);
+      const max = Math.max(...numbers);
+      if (numbers.length === 0 || min === max) continue;
+      facets.push({
+        slug,
+        name,
+        kind: "range",
+        unit: attribute.unit,
+        min,
+        max,
+        step: rangeStep(min, max),
+      });
+      continue;
+    }
+
+    const others = { ...query.attributes };
+    delete others[slug];
+    const counts = new Map<string, number>();
+    for (const product of filterProducts(products, {
+      ...query,
+      attributes: others,
+    })) {
+      const value = product.facetValues[slug];
+      if (Array.isArray(value))
+        for (const entry of new Set(value))
+          counts.set(entry, (counts.get(entry) ?? 0) + 1);
+    }
+
+    // Values some Product has (or that are selected), options in their order.
+    const present = new Set([
+      ...all.flatMap((value) => (Array.isArray(value) ? value : [])),
+      ...(query.attributes[slug] ?? []),
+    ]);
+    const ordered =
+      attribute.type === "select" || attribute.type === "multiselect"
+        ? attribute.options.filter((option) => present.has(option))
+        : attribute.type === "boolean"
+          ? ["yes", "no"].filter((value) => present.has(value))
+          : [...present].sort((a, b) => a.localeCompare(b));
+    if (ordered.length === 0) continue;
+    facets.push({
+      slug,
+      name,
+      kind: "values",
+      values: ordered.map((value) => ({
+        value,
+        label: attributeValueLabel(attribute, value),
+        count: counts.get(value) ?? 0,
+      })),
+    });
+  }
+  return facets;
+}
+
 function countActiveFilters(query: ProductQuery) {
   return (
+    Object.values(query.attributes).reduce(
+      (sum, values) => sum + values.length,
+      0,
+    ) +
     query.categories.length +
     query.brands.length +
     Number(query.minPrice !== null || query.maxPrice !== null) +
@@ -228,6 +320,7 @@ export {
   countActiveFilters,
   DEFAULT_QUERY,
   filterProducts,
+  getAttributeFacets,
   getFacetCounts,
   PAGE_SIZE,
   paginate,

@@ -3,16 +3,60 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useProductQuery } from "@/features/products/hooks/use-product-query";
-import type { CategoryId, ProductQuery } from "@/features/products/types";
+import type {
+  AttributeFacet,
+  CategoryId,
+  ProductQuery,
+} from "@/features/products/types";
+import {
+  formatAttributeRange,
+  parseRange,
+} from "@/features/products/utils/attribute-filters";
 import { formatPrice } from "@/lib/format";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 type Chip = { key: string; label: string; patch: Partial<ProductQuery> };
 
+function attributeChips(query: ProductQuery, facets: AttributeFacet[]): Chip[] {
+  const chips: Chip[] = [];
+  for (const facet of facets) {
+    const selected = query.attributes[facet.slug];
+    if (!selected?.length) continue;
+    const without = (values: string[]) => {
+      const others = { ...query.attributes };
+      delete others[facet.slug];
+      return values.length > 0 ? { ...others, [facet.slug]: values } : others;
+    };
+    if (facet.kind === "range") {
+      const range = parseRange(selected[0]);
+      if (range)
+        chips.push({
+          key: `attr-${facet.slug}`,
+          label: `${facet.name}: ${formatAttributeRange(range, facet.unit)}`,
+          patch: { attributes: without([]) },
+        });
+      continue;
+    }
+    for (const value of selected) {
+      const label =
+        facet.values.find((entry) => entry.value === value)?.label ?? value;
+      chips.push({
+        key: `attr-${facet.slug}-${value}`,
+        label: `${facet.name}: ${label}`,
+        patch: {
+          attributes: without(selected.filter((other) => other !== value)),
+        },
+      });
+    }
+  }
+  return chips;
+}
+
 function getChips(
   query: ProductQuery,
   categoryNames: Record<string, string>,
+  facets: AttributeFacet[],
 ): Chip[] {
   const chips: Chip[] = [];
 
@@ -58,17 +102,21 @@ function getChips(
   if (query.onSale) {
     chips.push({ key: "sale", label: "On sale", patch: { onSale: false } });
   }
+  chips.push(...attributeChips(query, facets));
 
   return chips;
 }
 
 function ActiveFilters({
   categoryNames,
+  attributes,
 }: {
   categoryNames: Record<CategoryId, string>;
+  /** Filterable Attribute facets, for chip labels. */
+  attributes: AttributeFacet[];
 }) {
   const { query, setQuery } = useProductQuery();
-  const chips = getChips(query, categoryNames);
+  const chips = getChips(query, categoryNames, attributes);
 
   if (chips.length === 0) return null;
 
@@ -107,6 +155,7 @@ function ActiveFilters({
               minRating: null,
               inStock: false,
               onSale: false,
+              attributes: {},
             })
           }
         >

@@ -44,7 +44,10 @@ function ProductListingView({ result, options }: ProductListingViewProps) {
             <ProductSortSelect />
           </div>
         </div>
-        <ActiveFilters categoryNames={categoryNames} />
+        <ActiveFilters
+          categoryNames={categoryNames}
+          attributes={options.attributes}
+        />
         <PendingRegion className="flex flex-col gap-4">
           <ResultsSummary result={result} />
           {result.total === 0 ? (

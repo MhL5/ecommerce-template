@@ -4,6 +4,7 @@ import {
   DeliveryTruck01Icon,
   DiscountTag01Icon,
   FolderLibraryIcon,
+  ListSettingIcon,
   MessageMultiple01Icon,
   PackageIcon,
   ShoppingBag02Icon,
@@ -42,6 +43,12 @@ const adminNav: AdminNavItem[] = [
     href: "/admin/brands",
     icon: Award01Icon,
     description: "Who makes the products the shop sells.",
+  },
+  {
+    label: "Attributes",
+    href: "/admin/attributes",
+    icon: ListSettingIcon,
+    description: "Facts products share, such as Material, and listing filters.",
   },
   {
     label: "Orders",

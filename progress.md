@@ -74,6 +74,16 @@ Server Components ──"use cache" queries ───────┘        │
   new one they are saved with it.
 - Catalogue filters and facets run in memory over the cached product list.
   Fine for a few hundred products; move to SQL if the catalogue grows a lot.
+- An Attribute that a live (not archived) Product uses can't be deleted, and
+  options in use can't be removed; the admin is told how many Products to
+  change first. Its type can then only widen from select to multiselect.
+  Values on archived Products don't block anything and go with it. Hide an
+  Attribute from the shop by switching off "Filter" instead.
+- Attribute filters live in the listing URL as `attr_<slug>`, kept through
+  renames: repeated for values (`attr_material=Wool&attr_material=Silk`, any
+  matches), `yes` / `no` for yes-no Attributes, and `min..max` for numbers
+  (`attr_weight=..300`). Filters for Attributes that are no longer filterable
+  are ignored.
 
 ## Still to do
 
@@ -87,12 +97,13 @@ Server Components ──"use cache" queries ───────┘        │
       compare-at price and stock, and can be switched off. Changing Options
       keeps matching Variants and deactivates the rest (never deletes).
       Per-variant weight is not editable yet.
-- [ ] **Admin: attributes.** Define attributes (type, unit, filterable,
-      select options), suggest them per category (`category_attribute`), and set
-      values on a product or variant (Material, Grade, …). Only
-      `products/server/mappers.ts` reads them today.
-- [ ] **Storefront: attributes.** Show them on the product page (specs tab) and
-      add filterable ones as facets on the listing.
+- [x] **Admin: attributes.** The Attributes page defines them (type, unit,
+      filterable, select options) and the product form sets a Product's
+      values. Not yet: per-Variant values, and suggesting attributes per
+      category (`category_attribute`, still only written by the seed).
+- [x] **Storefront: attributes.** The product page's Specifications tab shows
+      them, and filterable ones are listing facets (checkboxes, or a range
+      slider for numbers).
 - [x] **Product image upload.** The product form uploads images straight to
       the S3 bucket (presigned `PUT`), reorders and deletes them, sets alt text
       and picks the cover (the first image). Products without images show a
