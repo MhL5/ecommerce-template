@@ -70,8 +70,8 @@ function isSort(value: string | undefined): value is ProductSort {
 }
 
 /**
- * Reads the listing URL params. Prices travel in whole dollars (`min=20`)
- * and are converted to cents here.
+ * Reads the listing URL params. Prices travel in whole Toman
+ * (`min=500000`).
  */
 function parseProductQuery(params: RawSearchParams): ProductQuery {
   const sort = first(params["sort"]);
@@ -84,8 +84,8 @@ function parseProductQuery(params: RawSearchParams): ProductQuery {
     q: (first(params["q"]) ?? "").trim(),
     categories: list(params["category"]).filter(isCategoryId),
     brands: list(params["brand"]),
-    minPrice: min === null ? null : Math.round(min * 100),
-    maxPrice: max === null ? null : Math.round(max * 100),
+    minPrice: min === null ? null : Math.round(min),
+    maxPrice: max === null ? null : Math.round(max),
     minRating: rating === null ? null : Math.min(rating, 5),
     inStock: first(params["stock"]) === "1",
     onSale: first(params["sale"]) === "1",
@@ -102,9 +102,9 @@ function serializeProductQuery(query: Partial<ProductQuery>) {
     params.set("category", query.categories.join(","));
   if (query.brands?.length) params.set("brand", query.brands.join(","));
   if (query.minPrice != null)
-    params.set("min", String(Math.floor(query.minPrice / 100)));
+    params.set("min", String(Math.floor(query.minPrice)));
   if (query.maxPrice != null)
-    params.set("max", String(Math.ceil(query.maxPrice / 100)));
+    params.set("max", String(Math.ceil(query.maxPrice)));
   if (query.minRating != null) params.set("rating", String(query.minRating));
   if (query.inStock) params.set("stock", "1");
   if (query.onSale) params.set("sale", "1");

@@ -126,7 +126,10 @@ async function getProductListing(
       categoryCounts: Object.fromEntries(facets.categories),
       brandCounts: Object.fromEntries(facets.brands),
       // Whole $50 steps keep the slider labels tidy.
-      priceRange: { min: 0, max: Math.ceil(maxPrice / 5000) * 5000 },
+      priceRange: {
+        min: 0,
+        max: Math.ceil(maxPrice / 1_000_000) * 1_000_000,
+      },
     },
   };
 }

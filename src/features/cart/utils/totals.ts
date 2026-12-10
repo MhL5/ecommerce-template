@@ -1,11 +1,9 @@
 /*
  * Order maths shared by the server (checkout, which is authoritative) and the
  * client (cart and checkout previews). Pure: shipping methods and discounts
- * come from the database and are passed in.
+ * come from the database and are passed in. Money is integer Toman and prices
+ * include VAT, so there is no tax line.
  */
-
-/** Flat sales tax applied to the discounted subtotal. */
-const TAX_RATE = 0.08;
 
 /** A shipping method as the shop offers it (mirrors `shipping_method`). */
 type ShippingMethod = {
@@ -13,9 +11,9 @@ type ShippingMethod = {
   code: string;
   name: string;
   description: string;
-  /** Cents. */
+  /** Toman. */
   price: number;
-  /** Subtotal in cents at or above which this method is free. */
+  /** Subtotal in Toman at or above which this method is free. */
   freeOverSubtotal: number | null;
 };
 
@@ -23,9 +21,9 @@ type ShippingMethod = {
 type Discount = {
   code: string;
   kind: "percent" | "fixed" | "free-shipping";
-  /** Percent (10 = 10%) or cents, depending on `kind`. */
+  /** Percent (10 = 10%) or Toman, depending on `kind`. */
   value: number;
-  /** Subtotal in cents the order must reach for the code to apply. */
+  /** Subtotal in Toman the order must reach for the code to apply. */
   minSubtotal?: number;
   description: string;
 };
@@ -47,7 +45,7 @@ function getFreeShippingThreshold(methods: ShippingPrice[]) {
   return thresholds.length ? Math.min(...thresholds) : null;
 }
 
-/** Cents taken off the subtotal (0 for free-shipping codes). */
+/** Toman taken off the subtotal (0 for free-shipping codes). */
 function getDiscountAmount(subtotal: number, discount: Discount | null) {
   if (!discount || subtotal < (discount.minSubtotal ?? 0)) return 0;
   if (discount.kind === "percent") {
@@ -59,14 +57,13 @@ function getDiscountAmount(subtotal: number, discount: Discount | null) {
 
 type OrderTotals = {
   subtotal: number;
-  /** Cents taken off by a discount code. */
+  /** Toman taken off by a discount code. */
   discount: number;
   shipping: number;
-  tax: number;
   total: number;
 };
 
-/** Tax is charged on the discounted subtotal; shipping is untaxed. */
+/** Prices include VAT, so the total is the discounted subtotal plus shipping. */
 function computeTotals(
   subtotal: number,
   method: ShippingPrice | null,
@@ -77,14 +74,12 @@ function computeTotals(
     discountCode?.kind === "free-shipping" &&
     subtotal >= (discountCode.minSubtotal ?? 0);
   const shipping = freeShipping ? 0 : getShippingCost(subtotal, method);
-  const tax = Math.round((subtotal - discount) * TAX_RATE);
 
   return {
     subtotal,
     discount,
     shipping,
-    tax,
-    total: subtotal - discount + shipping + tax,
+    total: subtotal - discount + shipping,
   };
 }
 
@@ -93,7 +88,6 @@ export {
   getDiscountAmount,
   getFreeShippingThreshold,
   getShippingCost,
-  TAX_RATE,
   type Discount,
   type OrderTotals,
   type ShippingMethod,

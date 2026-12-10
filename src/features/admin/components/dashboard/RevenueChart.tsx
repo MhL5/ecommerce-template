@@ -22,6 +22,9 @@ const chartConfig = {
   revenue: { label: "Revenue", color: "var(--chart-3)" },
 } satisfies ChartConfig;
 
+/** Short y-axis labels for Toman amounts, e.g. `۱۲ میلیون`. */
+const axisFormatter = new Intl.NumberFormat("fa-IR", { notation: "compact" });
+
 type RevenuePoint = { date: string; revenue: number; orders: number };
 
 function RevenueChart({ data }: { data: RevenuePoint[] }) {
@@ -32,8 +35,7 @@ function RevenueChart({ data }: { data: RevenuePoint[] }) {
       <CardHeader>
         <CardTitle>Revenue</CardTitle>
         <CardDescription>
-          Last 30 days · {formatPrice(Math.round(total * 100))} excluding
-          cancelled orders
+          Last 30 days · {formatPrice(total)} excluding cancelled orders
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -41,7 +43,7 @@ function RevenueChart({ data }: { data: RevenuePoint[] }) {
           config={chartConfig}
           className="aspect-auto h-64 w-full"
           role="img"
-          aria-label={`Daily revenue for the last 30 days, ${formatPrice(Math.round(total * 100))} in total`}
+          aria-label={`Daily revenue for the last 30 days, ${formatPrice(total)} in total`}
         >
           <AreaChart data={data} margin={{ left: 4, right: 12, top: 8 }}>
             <defs>
@@ -69,8 +71,8 @@ function RevenueChart({ data }: { data: RevenuePoint[] }) {
             <YAxis
               tickLine={false}
               axisLine={false}
-              width={48}
-              tickFormatter={(value: number) => `$${value}`}
+              width={72}
+              tickFormatter={(value: number) => axisFormatter.format(value)}
             />
             <ChartTooltip
               cursor
@@ -83,7 +85,7 @@ function RevenueChart({ data }: { data: RevenuePoint[] }) {
                         {(item.payload as RevenuePoint).orders} orders
                       </span>
                       <span className="font-medium text-foreground tabular-nums">
-                        {formatPrice(Math.round(Number(value) * 100))}
+                        {formatPrice(Number(value))}
                       </span>
                     </div>
                   )}

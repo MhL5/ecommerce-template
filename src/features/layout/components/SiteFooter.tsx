@@ -16,7 +16,7 @@ const accountLinks: { label: string; href: Route }[] = [
 ];
 
 const helpItems = [
-  "Free shipping over $75",
+  "Free shipping over 2,000,000 Toman",
   "30-day returns",
   "2-year warranty",
   "Support: Mon–Fri, 9–5",

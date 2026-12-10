@@ -58,11 +58,11 @@ model ProductVariant {
   barcode         String?
   /// Display name built from the option values, e.g. "Red / XL".
   title           String                      @default("")
-  /// Price in integer cents.
+  /// Price in integer Toman.
   price           Int
-  /// Original price in cents when the variant is on sale.
+  /// Original price in Toman when the variant is on sale.
   compareAtPrice  Int?                        @map("compare_at_price")
-  /// What the shop paid, in cents, for margin reports.
+  /// What the shop paid, in Toman, for margin reports.
   costPrice       Int?                        @map("cost_price")
   stock           Int                         @default(0)
   trackInventory  Boolean                     @default(true) @map("track_inventory")

@@ -3,7 +3,7 @@ import { z } from "zod";
 
 /**
  * Product fields as typed (strings); converted to arrays on success. Prices
- * and stock belong to the Variants (see `variant-form.ts`).
+ * (whole Toman) and stock belong to the Variants (see `variant-form.ts`).
  */
 type ProductFormValues = {
   name: string;
@@ -20,21 +20,19 @@ const money = (label: string) =>
     .string()
     .trim()
     .min(1, { error: `${label} is required` })
-    .refine((value) => /^\d+(\.\d{1,2})?$/.test(value), {
-      error: "Use a number like 49 or 49.99",
+    .refine((value) => /^\d+$/.test(value), {
+      error: "Whole Toman, like 450000",
     })
-    .transform((value) => Math.round(Number(value) * 100))
-    .refine((cents) => cents > 0, { error: `${label} must be above $0` });
+    .transform(Number)
+    .refine((toman) => toman > 0, { error: `${label} must be above 0` });
 
 const optionalMoney = z
   .string()
   .trim()
-  .refine((value) => value === "" || /^\d+(\.\d{1,2})?$/.test(value), {
-    error: "Use a number like 59.99, or leave empty",
+  .refine((value) => value === "" || /^\d+$/.test(value), {
+    error: "Whole Toman, like 590000, or leave empty",
   })
-  .transform((value) =>
-    value === "" ? null : Math.round(Number(value) * 100),
-  );
+  .transform((value) => (value === "" ? null : Number(value)));
 
 const wholeNumber = z
   .string()
@@ -129,8 +127,8 @@ function validateProductForm(
   return { success: false, errors };
 }
 
-const centsToField = (cents: number | null | undefined) =>
-  cents == null ? "" : (cents / 100).toFixed(2).replace(/\.00$/, "");
+const tomanToField = (toman: number | null | undefined) =>
+  toman == null ? "" : String(toman);
 
 function toFormValues(product?: Product): ProductFormValues {
   return {
@@ -146,8 +144,8 @@ function toFormValues(product?: Product): ProductFormValues {
 }
 
 export {
-  centsToField,
   toFormValues,
+  tomanToField,
   validateProductForm,
   validateVariantForm,
   type ProductFormErrors,

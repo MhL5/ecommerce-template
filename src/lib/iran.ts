@@ -26,4 +26,61 @@ function normalizeIranPostalCode(input: string): string | null {
   return /^\d{10}$/.test(compact) ? compact : null;
 }
 
-export { normalizeIranMobile, normalizeIranPostalCode, toLatinDigits };
+/** Iran's 31 provinces, as stored on addresses and shown to shoppers. */
+const IRAN_PROVINCES = [
+  "آذربایجان شرقی",
+  "آذربایجان غربی",
+  "اردبیل",
+  "اصفهان",
+  "البرز",
+  "ایلام",
+  "بوشهر",
+  "تهران",
+  "چهارمحال و بختیاری",
+  "خراسان جنوبی",
+  "خراسان رضوی",
+  "خراسان شمالی",
+  "خوزستان",
+  "زنجان",
+  "سمنان",
+  "سیستان و بلوچستان",
+  "فارس",
+  "قزوین",
+  "قم",
+  "کردستان",
+  "کرمان",
+  "کرمانشاه",
+  "کهگیلویه و بویراحمد",
+  "گلستان",
+  "گیلان",
+  "لرستان",
+  "مازندران",
+  "مرکزی",
+  "هرمزگان",
+  "همدان",
+  "یزد",
+] as const;
+
+type IranProvince = (typeof IRAN_PROVINCES)[number];
+
+/**
+ * Returns the matching entry of `IRAN_PROVINCES`, or `null`. Trims, collapses
+ * spaces and accepts the Arabic yeh and kaf (ي, ك) for the Persian ones.
+ */
+function normalizeIranProvince(input: string): IranProvince | null {
+  const name = input
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/ي/g, "ی")
+    .replace(/ك/g, "ک");
+  return IRAN_PROVINCES.find((province) => province === name) ?? null;
+}
+
+export {
+  IRAN_PROVINCES,
+  normalizeIranMobile,
+  normalizeIranPostalCode,
+  normalizeIranProvince,
+  toLatinDigits,
+  type IranProvince,
+};

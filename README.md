@@ -11,7 +11,7 @@ pnpm db:seed     # demo catalogue, accounts and order history
 pnpm dev
 ```
 
-Then open http://localhost:3000. Use `pnpm build` for a production build and `pnpm lint` to lint. The repo requires pnpm, so `npm run …` is rejected by `devEngines`.
+Then open http://localhost:3000. Use `pnpm build` for a production build, `pnpm lint` to lint, `pnpm test` for unit tests and `pnpm test:integration` for database tests (see [docs/testing.md](docs/testing.md)). The repo requires pnpm, so `npm run …` is rejected by `devEngines`.
 
 ## What's in it
 
@@ -22,11 +22,11 @@ Then open http://localhost:3000. Use `pnpm build` for a production build and `pn
 | `/`                           | Hero, value props, categories, featured products, sale banner, new arrivals                                                                                                                                                                                         |
 | `/products`                   | Search, filters (category, brand, price, rating, stock, sale), sort and pagination, all kept in the URL. The heading follows the selected category, search or deals                                                                                                 |
 | `/products/[slug]`            | Gallery, price and stock, option picker for products with variants (the choice is kept in `?variant=`), add to cart, save to wishlist, description / specs / reviews tabs (signed-in shoppers can write a review, published after admin approval), related products |
-| `/wishlist`                   | Saved products (needs an account)  |
+| `/wishlist`                   | Saved products (needs an account)                                                                                                                                                                                                                                   |
 | `/cart`                       | Line items, quantity changes, totals, free-shipping progress. There's also a mini cart in the header, and every product card has a quick-add button                                                                                                                 |
 | `/checkout`                   | Contact, address (signed-in shoppers can pick a saved address or save a new one), delivery, discount code and test-card payment, validated with zod                                                                                                                 |
 | `/checkout/success?order=…`   | Order confirmation                                                                                                                                                                                                                                                  |
-| `/login`, `/register`         | Better Auth email + password |
+| `/login`, `/register`         | Better Auth email + password                                                                                                                                                                                                                                        |
 | `/account`, `/account/orders` | Profile (edit name, change password), stats and order history with a status timeline; processing orders can be cancelled                                                                                                                                            |
 | `/account/addresses`          | Address book: add, edit, delete, pick the default used at checkout                                                                                                                                                                                                  |
 
@@ -35,11 +35,11 @@ Then open http://localhost:3000. Use `pnpm build` for a production build and `pn
 | Route              | What it does                                                                                                                                                                  |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/admin`           | Dashboard: revenue / orders / average order / customers with change vs the previous 30 days, a 30-day revenue chart, orders by status, recent orders, low stock, best sellers |
-| `/admin/products`  | Add, edit, delete (archive) and feature products in a side-sheet form                                                                              |
+| `/admin/products`  | Add, edit, delete (archive) and feature products in a side-sheet form                                                                                                         |
 | `/admin/orders`    | Filter by status, search, open an order and move it Processing → Shipped → Delivered (or cancel it)                                                                           |
 | `/admin/customers` | Accounts and guest shoppers with order count, total spent and last order                                                                                                      |
 | `/admin/reviews`   | Moderation queue: publish, reject or delete reviews written by shoppers                                                                                                       |
-| `/admin/discounts` | Create, edit, switch off and delete promo codes, with start/end dates, a minimum subtotal and a usage limit; usage is counted from redemptions                                     |
+| `/admin/discounts` | Create, edit, switch off and delete promo codes, with start/end dates, a minimum subtotal and a usage limit; usage is counted from redemptions                                |
 
 Admin changes show up in the shop straight away (the cached catalogue is revalidated): new products get their own pages, edits change prices and stock, and deleted products disappear from listings, carts and wishlists.
 
@@ -52,11 +52,11 @@ Admin changes show up in the shop straight away (the cached catalogue is revalid
 
 They're created by `pnpm db:seed`, and the login page has buttons that fill them in. At checkout, use the test card `4242 4242 4242 4242` with any future expiry and any CVC (the "Use test card" button fills it in). Discount codes (the admin can change these under Discounts):
 
-| Code        | Effect                              |
-| ----------- | ----------------------------------- |
-| `WELCOME10` | 10% off                             |
-| `FREESHIP`  | Free shipping on any delivery speed |
-| `SAVE20`    | $20 off orders of $100 or more      |
+| Code        | Effect                                              |
+| ----------- | --------------------------------------------------- |
+| `WELCOME10` | 10% off                                             |
+| `FREESHIP`  | Free shipping on any delivery speed                 |
+| `SAVE500`   | 500,000 Toman off orders of 3,000,000 Toman or more |
 
 ## How it's put together
 
@@ -83,3 +83,18 @@ pnpm db:seed
 The client is generated into `src/prisma/generated/` (git-ignored; `pnpm install` and `pnpm build` regenerate it, or run `pnpm db:generate`). After editing the schema, run `pnpm db:migrate --name <slug>` to write a migration under `src/prisma/migrations/` and apply it to your dev database, or `pnpm db:push` to sync a throwaway database without a migration. Check constraints and the expression index on `product_attribute_value` can't be written in Prisma's schema language, so they live only in migration SQL; each is noted on its model.
 
 `progress.md` records the migration from mock data to the backend: decisions, checklist and log.
+
+## SMS
+
+`src/lib/sms` (server only) sends Verification Codes and order notices through an `SmsProvider` chosen by env vars in `.env` (validated in `src/env/serverEnv.ts`):
+
+| Variable                               | Default | What it does                                                                                                   |
+| -------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------- |
+| `SMS_PROVIDER`                         | `fake`  | `fake` writes every message to the server console; `kavenegar` sends real SMS                                  |
+| `SMS_FAKE_CODE`                        | `11111` | With the fake provider outside production, every Verification Code is this. In production the codes are random |
+| `KAVENEGAR_API_KEY`                    |         | Kavenegar API key. Required with `SMS_PROVIDER=kavenegar`                                                      |
+| `KAVENEGAR_TEMPLATE_VERIFICATION_CODE` |         | Verify Lookup template for Verification Codes (`%token` = the code)                                            |
+| `KAVENEGAR_TEMPLATE_ORDER_CONFIRMED`   |         | Template for order confirmation (`%token` = order number)                                                      |
+| `KAVENEGAR_TEMPLATE_ORDER_SHIPPED`     |         | Template for shipped orders (`%token` = order number, `%token2` = Tracking Code)                               |
+
+Create the templates in the Kavenegar panel; `getSmsProvider()` throws on first use if any `KAVENEGAR_*` var is missing. Verification Code requests are limited to 1 per mobile number per 2 minutes, 5 per mobile number per hour and 10 per IP per hour (`assertCanRequestVerificationCode`, counted in the `sms_code_request` table so the limits hold across server instances).

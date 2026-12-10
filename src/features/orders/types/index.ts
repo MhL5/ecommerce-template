@@ -19,21 +19,23 @@ type OrderItem = {
   name: string;
   brand: string;
   image: string;
-  /** Unit price in cents. */
+  /** Unit price in Toman. */
   price: number;
   quantity: number;
 };
 
+/** An Iranian delivery address. */
 type OrderAddress = {
-  firstName: string;
-  lastName: string;
-  address1: string;
-  address2: string;
+  recipientName: string;
+  /** Normalised to `09XXXXXXXXX`. */
+  recipientMobile: string;
+  /** One of `IRAN_PROVINCES`, in Persian. */
+  province: string;
   city: string;
-  region: string;
+  /** Street, alley, building number, unit… as one free-text line. */
+  streetAddress: string;
+  /** 10 ASCII digits. */
   postalCode: string;
-  country: string;
-  phone: string;
 };
 
 type Order = {
@@ -51,10 +53,9 @@ type Order = {
   shippingMethod: string;
   totals: {
     subtotal: number;
-    /** Cents off from a discount code (0 when none was used). */
+    /** Toman off from a discount code (0 when none was used). */
     discount: number;
     shipping: number;
-    tax: number;
     total: number;
   };
   /** Code applied at checkout, e.g. `WELCOME10`. */

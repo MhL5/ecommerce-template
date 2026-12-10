@@ -24,7 +24,7 @@ async function Hero() {
           </h1>
           <p className="max-w-lg text-lg text-pretty text-muted-foreground">
             Thoughtfully designed tech, clothing and homeware from independent
-            brands — with free shipping over $75 and 30-day returns.
+            brands — with free shipping over 2,000,000 Toman and 30-day returns.
           </p>
           <div className="flex flex-wrap gap-3">
             <Button

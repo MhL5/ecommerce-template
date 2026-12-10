@@ -109,7 +109,7 @@ function CartSheet() {
                 <span className="tabular-nums">{formatPrice(subtotal)}</span>
               </div>
               <p className="text-xs text-muted-foreground">
-                Shipping and tax are calculated at checkout.
+                Shipping is calculated at checkout.
               </p>
               <Button
                 size="lg"

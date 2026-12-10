@@ -1,10 +1,12 @@
-import { findDiscountCode } from "@/features/checkout/server/discounts";
+import {
+  checkDiscount,
+  findDiscountCode,
+} from "@/features/checkout/server/discounts";
 import {
   CheckoutError,
   placeOrder,
 } from "@/features/checkout/server/place-order";
 import { getShippingMethods } from "@/features/checkout/server/shipping";
-import { lookupDiscount } from "@/features/checkout/utils/discounts";
 import { placeOrderSchema } from "@/features/checkout/utils/schema";
 import { publicProcedure } from "@/lib/orpc/base";
 import { createRateLimit } from "@/lib/orpc/middleware/rateLimit";
@@ -23,7 +25,8 @@ const checkoutRouter = {
     .handler(() => getShippingMethods()),
 
   /**
-   * Checks a promo code against a subtotal (cents). Never throws for a bad
+   * Checks a promo code against a subtotal (Toman) and the shopper's own
+   * redemptions (the account, or `email` for a Guest). Never throws for a bad
    * code: `{ ok: false, error }` is shown under the field.
    */
   validateDiscount: publicProcedure
@@ -33,13 +36,18 @@ const checkoutRouter = {
       z.object({
         code: z.string().max(40),
         subtotal: z.number().int().nonnegative(),
+        email: z.string().trim().max(254).optional(),
       }),
     )
-    .handler(async ({ input }) =>
-      lookupDiscount(
+    .handler(async ({ input, context }) =>
+      checkDiscount(
         input.code,
         input.subtotal,
         await findDiscountCode(input.code),
+        {
+          userId: context.session?.user.id ?? null,
+          email: input.email || null,
+        },
       ),
     ),
 

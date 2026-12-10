@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/input-group";
 import type { ComponentProps } from "react";
 
-/** A price input with the currency in front; the value is the typed text. */
+/** A whole-Toman price input; the value is the typed text. */
 function MoneyInput({
   value,
   onChange,
@@ -23,15 +23,15 @@ function MoneyInput({
 }) {
   return (
     <InputGroup>
-      <InputGroupAddon>
-        <InputGroupText>$</InputGroupText>
-      </InputGroupAddon>
       <InputGroupInput
-        inputMode="decimal"
+        inputMode="numeric"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         {...props}
       />
+      <InputGroupAddon align="inline-end">
+        <InputGroupText>Toman</InputGroupText>
+      </InputGroupAddon>
     </InputGroup>
   );
 }

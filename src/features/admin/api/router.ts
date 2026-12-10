@@ -26,7 +26,7 @@ import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
 const id = z.object({ id: z.uuid() });
-const cents = z.number().int().nonnegative();
+const toman = z.number().int().nonnegative();
 
 const saleAbovePrice = (values: {
   price?: number | undefined;
@@ -69,8 +69,8 @@ const variantsInput = z
           .max(64)
           .nullable()
           .transform((sku) => sku || null),
-        price: cents.positive(),
-        compareAtPrice: cents.nullable(),
+        price: toman.positive(),
+        compareAtPrice: toman.nullable(),
         stock: z.number().int().nonnegative(),
         isActive: z.boolean(),
       })
@@ -178,10 +178,11 @@ const discountFields = z.object({
   description: z.string().trim().min(3),
   kind: z.enum(["percent", "fixed", "free-shipping"]),
   value: z.number().int().nonnegative(),
-  minSubtotal: cents.optional(),
+  minSubtotal: toman.optional(),
   startsAt: day,
   endsAt: day,
   usageLimit: z.number().int().positive().nullable(),
+  usageLimitPerCustomer: z.number().int().positive().nullable(),
   isActive: z.boolean(),
 });
 

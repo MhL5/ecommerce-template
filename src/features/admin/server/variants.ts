@@ -19,9 +19,9 @@ type OptionInput = {
 type VariantInput = {
   values: string[];
   sku: string | null;
-  /** Cents. */
+  /** Whole Toman. */
   price: number;
-  /** Cents, above `price`, or `null` when not on sale. */
+  /** Whole Toman, above `price`, or `null` when not on sale. */
   compareAtPrice: number | null;
   stock: number;
   isActive: boolean;

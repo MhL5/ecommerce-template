@@ -36,7 +36,7 @@ function SavedAddressPicker({
     >
       {addresses.map((address) => {
         const id = `saved-address-${address.id}`;
-        const name = `${address.firstName} ${address.lastName}`;
+        const name = address.recipientName;
         return (
           <FieldLabel key={address.id} htmlFor={id}>
             <Field orientation="horizontal">

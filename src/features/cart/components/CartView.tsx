@@ -32,7 +32,7 @@ function FreeShippingProgress({
   threshold,
 }: {
   subtotal: number;
-  /** Cents; the cheapest method's free-shipping subtotal. */
+  /** Toman; the cheapest method's free-shipping subtotal. */
   threshold: number;
 }) {
   const remaining = Math.max(0, threshold - subtotal);

@@ -10,7 +10,7 @@ type StockFilter = "all" | StockStatus;
 function getInventoryStats(products: Product[]) {
   return {
     total: products.length,
-    /** Retail value of everything in stock, in cents. */
+    /** Retail value of everything in stock, in Toman. */
     inventoryValue: products.reduce(
       (sum, product) => sum + product.price * product.stock,
       0,

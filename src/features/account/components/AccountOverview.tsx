@@ -119,7 +119,7 @@ function Overview({ user, orders }: { user: PublicUser; orders: Order[] }) {
             </CardTitle>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">
-            Including shipping and tax
+            Including shipping
           </CardContent>
         </Card>
       </div>

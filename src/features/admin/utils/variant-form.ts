@@ -3,7 +3,7 @@ import {
   type VariantFormErrors,
   type VariantFormOutput,
   type VariantFormValues,
-  centsToField,
+  tomanToField,
   validateVariantForm,
 } from "@/features/admin/utils/product-form";
 import {
@@ -102,8 +102,8 @@ function toVariantSetupDraft(product?: AdminProduct): VariantSetupDraft {
     const key = combinationKey(variant.valueIds);
     variants[key] ??= {
       sku: variant.sku ?? "",
-      price: centsToField(variant.price),
-      compareAtPrice: centsToField(variant.compareAtPrice),
+      price: tomanToField(variant.price),
+      compareAtPrice: tomanToField(variant.compareAtPrice),
       stock: String(variant.stock),
       isActive: current.has(key) ? variant.isActive : true,
     };

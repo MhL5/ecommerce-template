@@ -17,7 +17,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 const props = [
   {
     icon: DeliveryTruck01Icon,
-    title: "Free shipping over $75",
+    title: "Free shipping over 2,000,000 Toman",
     description: "Standard delivery in 3–5 business days.",
   },
   {

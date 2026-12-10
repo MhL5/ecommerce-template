@@ -9,7 +9,7 @@ type CustomerRow = {
   role: PublicUser["role"] | null;
   joined: string | null;
   orders: number;
-  /** Cents, excluding cancelled orders. */
+  /** Toman, excluding cancelled orders. */
   spent: number;
   lastOrder: string | null;
 };
@@ -49,7 +49,7 @@ function buildCustomerRows(
     if (!row) {
       row = {
         key: `guest:${email}`,
-        name: `${order.shippingAddress.firstName} ${order.shippingAddress.lastName}`.trim(),
+        name: order.shippingAddress.recipientName.trim(),
         email: order.email,
         kind: "guest",
         role: null,

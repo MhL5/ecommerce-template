@@ -88,8 +88,8 @@ describe("variantRows", () => {
         values: ["Red"],
         draft: {
           sku: "TEE-RED",
-          price: "20",
-          compareAtPrice: "25",
+          price: "2000",
+          compareAtPrice: "2500",
           stock: "4",
           isActive: true,
         },
@@ -112,7 +112,7 @@ describe("variantRows", () => {
     expect(rows[1]).toMatchObject({
       key: "blue",
       title: "Blue",
-      draft: { sku: "TEE-BLUE", price: "21", isActive: true },
+      draft: { sku: "TEE-BLUE", price: "2100", isActive: true },
     });
   });
 
@@ -145,7 +145,7 @@ describe("variantRows", () => {
     ]);
     expect(rows[1]!.draft).toEqual({
       sku: "",
-      price: "20",
+      price: "2000",
       compareAtPrice: "",
       stock: "0",
       isActive: true,
@@ -160,7 +160,7 @@ describe("variantRows", () => {
         values: [],
         draft: {
           sku: "TEE",
-          price: "15",
+          price: "1500",
           compareAtPrice: "",
           stock: "3",
           isActive: true,

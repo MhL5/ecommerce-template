@@ -83,8 +83,7 @@ function getDailyRevenue(orders: Order[], now: number, days = 30) {
     );
     return {
       date: formatter.format(new Date(from)),
-      revenue:
-        dayOrders.reduce((sum, order) => sum + order.totals.total, 0) / 100,
+      revenue: dayOrders.reduce((sum, order) => sum + order.totals.total, 0),
       orders: dayOrders.length,
     };
   });

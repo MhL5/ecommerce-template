@@ -19,7 +19,7 @@ type AdminVariant = {
   /** The Option Value ids of its combination; none for a Default Variant. */
   valueIds: string[];
   sku: string | null;
-  /** Integer cents. */
+  /** Whole Toman. */
   price: number;
   compareAtPrice: number | null;
   stock: number;

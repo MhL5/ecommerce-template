@@ -34,9 +34,9 @@ type ProductVariant = {
   values: string[];
   sku: string;
   stock: number;
-  /** Price in integer cents. */
+  /** Price in integer Toman. */
   price: number;
-  /** Original price in cents when this variant is on sale. */
+  /** Original price in Toman when this variant is on sale. */
   compareAtPrice?: number;
 };
 
@@ -50,9 +50,9 @@ type Product = {
   description: string;
   highlights: string[];
   specs: ProductSpec[];
-  /** Price in integer cents (the default variant's). */
+  /** Price in integer Toman (the default variant's). */
   price: number;
-  /** Original price in cents when the product is on sale. */
+  /** Original price in Toman when the product is on sale. */
   compareAtPrice?: number;
   /** The default variant's SKU. */
   sku?: string;

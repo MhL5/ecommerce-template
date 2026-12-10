@@ -85,7 +85,7 @@ function AddonField({
         )}
         <InputGroupInput
           id={id}
-          inputMode="decimal"
+          inputMode="numeric"
           value={value}
           aria-invalid={!!error}
           onChange={(event) => onChange(event.target.value)}
@@ -246,8 +246,7 @@ function DiscountFormSheet({
                     label={
                       values.kind === "percent" ? "Percent off" : "Amount off"
                     }
-                    prefix={values.kind === "fixed" ? "$" : undefined}
-                    suffix={values.kind === "percent" ? "%" : undefined}
+                    suffix={values.kind === "percent" ? "%" : "Toman"}
                     value={values.value}
                     error={errors.value}
                     onChange={(value) => set("value", value)}
@@ -256,7 +255,7 @@ function DiscountFormSheet({
                 <AddonField
                   name="minSubtotal"
                   label="Minimum subtotal"
-                  prefix="$"
+                  suffix="Toman"
                   value={values.minSubtotal}
                   error={errors.minSubtotal}
                   description="Optional."
@@ -297,6 +296,18 @@ function DiscountFormSheet({
                 onChange={(event) => set("usageLimit", event.target.value)}
                 error={errors.usageLimit}
                 description="Optional. Total orders that can use it; cancelled orders don’t count."
+              />
+              <TextField
+                name="usageLimitPerCustomer"
+                idPrefix="discount"
+                label="Limit per customer"
+                inputMode="numeric"
+                value={values.usageLimitPerCustomer}
+                onChange={(event) =>
+                  set("usageLimitPerCustomer", event.target.value)
+                }
+                error={errors.usageLimitPerCustomer}
+                description="Optional. Orders each customer can use it on, counted by account or, for guests, by email; cancelled orders don’t count."
               />
               <Field orientation="horizontal">
                 <FieldContent>

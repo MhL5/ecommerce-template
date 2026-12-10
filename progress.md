@@ -89,8 +89,8 @@ Server Components ──"use cache" queries ───────┘        │
 
 - [ ] Order lifecycle: payment-failure and abandoned-order handling; admin
       refund and partial-fulfilment actions.
-- [ ] Tax and shipping: flat tax rate today; shipping is by method only (no
-      zones, countries or weight-based rates).
+- [ ] Shipping: by method only (no zones, countries or weight-based
+      rates). Prices include VAT, so there is no tax line.
 - [ ] Tests for checkout (stock taking, discount limits, totals) and the
       payment flow. Only `absoluteUrl.test.ts` exists.
 - [ ] Remove "Test mode" copy from checkout once payments are real.

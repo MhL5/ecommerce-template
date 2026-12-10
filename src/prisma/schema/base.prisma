@@ -13,6 +13,7 @@
 //   checkout.prisma    Discount, ShippingMethod
 //   customer.prisma    Address, WishlistItem, Cart, CartItem
 //   orders.prisma      Order, OrderItem, Payment, DiscountRedemption, …
+//   sms.prisma         SmsCodeRequest (Verification Code rate limits)
 //
 // Conventions:
 // - Table and column names stay snake_case in Postgres (`@map` / `@@map`);
@@ -23,7 +24,7 @@
 //   Auth tables use Better Auth's text ids.
 // - Rows that change get `createdAt` + `updatedAt`; append-only rows get
 //   `createdAt` only. All timestamps are `timestamptz`.
-// - Money is always integer cents.
+// - Money is always integer Toman (prices include VAT; see ADR 0002).
 // - Check constraints and the expression index on `product_attribute_value`
 //   can't be expressed here; they live in the SQL of the migration that adds
 //   the table (see `src/prisma/migrations/`). Each is noted on its model.

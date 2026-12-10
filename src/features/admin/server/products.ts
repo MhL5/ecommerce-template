@@ -19,7 +19,7 @@ type ProductFields = {
   highlights: string[];
   /** The Product's Options; none for a product sold as one Default Variant. */
   options: OptionInput[];
-  /** One per combination of the options' values. Prices are per Variant. */
+  /** One per combination of the options' values. Prices (Toman) are per Variant. */
   variants: VariantInput[];
 };
 
