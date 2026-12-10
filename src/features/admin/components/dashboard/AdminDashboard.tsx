@@ -104,6 +104,7 @@ function KpiCard({
 }
 
 const statusOrder: OrderStatus[] = [
+  "pending",
   "processing",
   "shipped",
   "delivered",

@@ -113,7 +113,7 @@ function CheckoutSummary({
           {placing && <Spinner data-icon="inline-start" />}
           {placing
             ? "Placing order…"
-            : `Place order · ${formatPrice(totals.total)}`}
+            : `Place order and pay · ${formatPrice(totals.total)}`}
         </Button>
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <HugeiconsIcon
@@ -121,7 +121,7 @@ function CheckoutSummary({
             strokeWidth={2}
             className="size-3.5"
           />
-          Demo checkout — you won’t be charged.
+          You’ll pay on the secure payment page next.
         </p>
       </CardFooter>
     </Card>

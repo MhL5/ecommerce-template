@@ -1,4 +1,4 @@
-import type { Order, OrderStatus } from "@/features/orders/types";
+import type { ManualOrderStatus, Order } from "@/features/orders/types";
 import { orpc } from "@/lib/orpc/orpc";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -61,7 +61,7 @@ function useSetOrderStatus() {
     orpc.admin.orders.setStatus.mutationOptions({ onSuccess: onUpdated }),
   );
   return {
-    setOrderStatus: (id: string, status: OrderStatus) =>
+    setOrderStatus: (id: string, status: ManualOrderStatus) =>
       mutation.mutateAsync({ id, status }),
     isPending: mutation.isPending,
   };

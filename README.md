@@ -98,3 +98,15 @@ The client is generated into `src/prisma/generated/` (git-ignored; `pnpm install
 | `KAVENEGAR_TEMPLATE_ORDER_SHIPPED`     |         | Template for shipped orders (`%token` = order number, `%token2` = Tracking Code)                               |
 
 Create the templates in the Kavenegar panel; `getSmsProvider()` throws on first use if any `KAVENEGAR_*` var is missing. Verification Code requests are limited to 1 per mobile number per 2 minutes, 5 per mobile number per hour and 10 per IP per hour (`assertCanRequestVerificationCode`, counted in the `sms_code_request` table so the limits hold across server instances).
+
+## Payments
+
+`src/lib/payments` (server only) takes payments through a `PaymentProvider` chosen by env vars (validated in `src/env/serverEnv.ts`). Placing an order creates it as Pending Payment with a pending Payment row and sends the buyer to the gateway; the gateway sends them back to `/api/payments/callback`, which verifies the payment server-side and moves the Order to Processing.
+
+| Variable               | Default | What it does                                                                                                        |
+| ---------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| `PAYMENT_PROVIDER`     | `fake`  | `fake` sends the buyer to an in-app test gateway (`/checkout/fake-gateway`, Pay / Fail buttons); `zarinpal` is real |
+| `ZARINPAL_MERCHANT_ID` |         | Zarinpal merchant id. Required with `PAYMENT_PROVIDER=zarinpal`                                                     |
+| `ZARINPAL_SANDBOX`     | `false` | `true` uses `sandbox.zarinpal.com` (no real money)                                                                  |
+
+Amounts are integer Toman everywhere; the Zarinpal adapter converts to Rial (×10). The fake gateway page returns 404 unless `PAYMENT_PROVIDER=fake`, so don't leave the default in production.

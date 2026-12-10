@@ -1,9 +1,16 @@
 /**
- * Statuses the shop uses: placed orders start `processing`. (The database
- * also knows `pending` and `refunded`; the API reports those as
- * `processing` and `cancelled`.)
+ * Statuses the shop uses: placed orders start `pending` (Pending Payment) and
+ * move to `processing` once the payment is verified. (The database also knows
+ * `refunded`; the API reports it as `cancelled`.)
  */
-type OrderStatus = "processing" | "shipped" | "delivered" | "cancelled";
+type OrderStatus =
+  "pending" | "processing" | "shipped" | "delivered" | "cancelled";
+
+/** Statuses an Admin or customer can move an order to (not `pending`). */
+type ManualOrderStatus = Exclude<OrderStatus, "pending">;
+
+/** Where the order's latest payment attempt stands. */
+type OrderPaymentStatus = "pending" | "paid" | "failed" | "refunded";
 
 /** A status change after the order was placed (`order_status_event`). */
 type OrderStatusEvent = { status: OrderStatus; at: string };
@@ -60,9 +67,23 @@ type Order = {
   };
   /** Code applied at checkout, e.g. `WELCOME10`. */
   discountCode?: string;
-  payment: { brand: string; last4: string };
+  payment: {
+    status: OrderPaymentStatus;
+    /** Last four digits of the card, once the gateway reports it. */
+    last4?: string;
+    /** The gateway's reference for a verified payment. */
+    transactionId?: string;
+  };
   /** Status changes after the order was placed, oldest first. */
   statusHistory: OrderStatusEvent[];
 };
 
-export type { Order, OrderAddress, OrderItem, OrderStatus, OrderStatusEvent };
+export type {
+  ManualOrderStatus,
+  Order,
+  OrderAddress,
+  OrderItem,
+  OrderPaymentStatus,
+  OrderStatus,
+  OrderStatusEvent,
+};

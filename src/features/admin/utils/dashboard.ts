@@ -3,8 +3,9 @@ import type { Order, OrderStatus } from "@/features/orders/types";
 const DAY = 86_400_000;
 
 /** Revenue counts every order except cancelled ones. */
+/** Paid orders that weren't cancelled count towards revenue and sales. */
 function isCounted(order: Order) {
-  return order.status !== "cancelled";
+  return order.status !== "cancelled" && order.status !== "pending";
 }
 
 function startOfDay(time: number) {
@@ -91,6 +92,7 @@ function getDailyRevenue(orders: Order[], now: number, days = 30) {
 
 function getStatusCounts(orders: Order[]) {
   const counts: Record<OrderStatus, number> = {
+    pending: 0,
     processing: 0,
     shipped: 0,
     delivered: 0,
