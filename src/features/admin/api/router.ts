@@ -1,4 +1,9 @@
 import {
+  attributeValuesInput,
+  attributes,
+} from "@/features/admin/api/attributes";
+import { resolveAttributeValues } from "@/features/admin/server/attributes";
+import {
   archiveProduct,
   createProduct,
   listAdminProducts,
@@ -139,7 +144,20 @@ const productFields = z.object({
   highlights: z.array(z.string().trim().min(1)).max(10),
   options: optionsInput,
   variants: variantsInput,
+  /** Leave out to keep the Product's Attribute values as they are. */
+  attributes: attributeValuesInput.optional(),
 });
+
+/** Checks Attribute values up front; `undefined` when none were sent. */
+async function attributeRows(
+  input: z.output<typeof attributeValuesInput> | undefined,
+  invalid: (message: string) => Error,
+) {
+  if (!input) return undefined;
+  const result = await resolveAttributeValues(input);
+  if ("error" in result) throw invalid(result.error);
+  return result.rows;
+}
 
 /** A SKU already taken becomes a message the admin can act on. */
 async function savingVariants<T>(
@@ -195,8 +213,11 @@ const products = {
     .meta(openapi({ method: "POST", path: "/admin/products" }))
     .input(productFields.superRefine(checkVariantSetup))
     .handler(async ({ input, errors }) => {
+      const attributes = await attributeRows(input.attributes, (message) =>
+        errors.BAD_REQUEST({ message }),
+      );
       const product = await savingVariants(
-        () => createProduct(input),
+        () => createProduct({ ...input, attributes }),
         (message) => errors.CONFLICT({ message }),
       );
       if (!product) throw errors.BAD_REQUEST({ message: "Unknown category" });
@@ -213,8 +234,11 @@ const products = {
         .superRefine(checkVariantSetup),
     )
     .handler(async ({ input: { id, ...update }, errors }) => {
+      const attributes = await attributeRows(update.attributes, (message) =>
+        errors.BAD_REQUEST({ message }),
+      );
       const product = await savingVariants(
-        () => updateProduct(id, update),
+        () => updateProduct(id, { ...update, attributes }),
         (message) => errors.CONFLICT({ message }),
       );
       if (!product) throw errors.NOT_FOUND();
@@ -415,6 +439,13 @@ const discounts = {
     }),
 };
 
-const adminRouter = { products, orders, users, reviews, discounts };
+const adminRouter = {
+  products,
+  attributes,
+  orders,
+  users,
+  reviews,
+  discounts,
+};
 
 export { adminRouter };

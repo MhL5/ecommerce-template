@@ -1,4 +1,5 @@
 import type { AdminProduct } from "@/features/admin/types";
+import { toAttributeValueInputs } from "@/features/admin/utils/attribute-values";
 import {
   combinationKey,
   matchRows,
@@ -82,6 +83,7 @@ function toAdminProduct(row: AdminProductRow): AdminProduct {
         isActive: variant.isActive,
       })),
     },
+    attributeValues: toAttributeValueInputs(row.attributeValues),
   };
 }
 

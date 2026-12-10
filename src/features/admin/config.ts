@@ -1,6 +1,7 @@
 import {
   DashboardSquare02Icon,
   DiscountTag01Icon,
+  ListSettingIcon,
   MessageMultiple01Icon,
   PackageIcon,
   ShoppingBag02Icon,
@@ -27,6 +28,12 @@ const adminNav: AdminNavItem[] = [
     href: "/admin/products",
     icon: PackageIcon,
     description: "Add, edit and remove catalogue products.",
+  },
+  {
+    label: "Attributes",
+    href: "/admin/attributes",
+    icon: ListSettingIcon,
+    description: "Facts products share, such as Material, and listing filters.",
   },
   {
     label: "Orders",

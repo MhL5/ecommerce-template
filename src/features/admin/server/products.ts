@@ -1,3 +1,4 @@
+import { replaceProductAttributeValues } from "@/features/admin/server/attributes";
 import {
   type OptionInput,
   type VariantInput,
@@ -5,6 +6,7 @@ import {
   saveVariants,
   toAdminProduct,
 } from "@/features/admin/server/variants";
+import type { AttributeValueRow } from "@/features/admin/utils/attribute-values";
 import { db } from "@/prisma/db";
 import type { Prisma } from "@/prisma/generated/client";
 
@@ -21,6 +23,8 @@ type ProductFields = {
   options: OptionInput[];
   /** One per combination of the options' values. Prices (Toman) are per Variant. */
   variants: VariantInput[];
+  /** Checked Attribute values; left out to keep the current ones. */
+  attributes?: AttributeValueRow[] | undefined;
 };
 
 /** Options and variants are saved together, or not at all. */
@@ -113,6 +117,8 @@ async function createProduct(fields: ProductFields) {
       },
     });
     await saveVariants(tx, product.id, fields.options, fields.variants);
+    if (fields.attributes)
+      await replaceProductAttributeValues(tx, product.id, fields.attributes);
     return readProduct(tx, product.id);
   }, VARIANT_SAVE_TIMEOUT);
 }
@@ -152,6 +158,8 @@ async function updateProduct(id: string, update: ProductUpdate) {
 
     if (update.options && update.variants)
       await saveVariants(tx, id, update.options, update.variants);
+    if (update.attributes)
+      await replaceProductAttributeValues(tx, id, update.attributes);
 
     return readProduct(tx, id);
   }, VARIANT_SAVE_TIMEOUT);
