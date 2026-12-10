@@ -1,7 +1,7 @@
 import { serverEnv } from "@/env/serverEnv";
 import "server-only";
 
-import { createFakeSmsProvider } from "./fake-provider";
+import { assertFakeSmsAllowed, createFakeSmsProvider } from "./fake-provider";
 import { createKavenegarSmsProvider } from "./kavenegar-provider";
 import type { SmsProvider } from "./types";
 
@@ -9,10 +9,15 @@ let provider: SmsProvider | undefined;
 
 function createSmsProviderFromEnv(): SmsProvider {
   if (serverEnv.SMS_PROVIDER === "fake") {
+    const production = process.env.NODE_ENV === "production";
+    assertFakeSmsAllowed({
+      production,
+      allowInProduction: serverEnv.SMS_ALLOW_FAKE_IN_PRODUCTION,
+    });
     return createFakeSmsProvider({
       // A shared code in production would let anyone sign in as anyone.
-      fixedCode:
-        process.env.NODE_ENV === "production" ? null : serverEnv.SMS_FAKE_CODE,
+      fixedCode: production ? null : serverEnv.SMS_FAKE_CODE,
+      maskLogs: production,
     });
   }
 
@@ -46,7 +51,8 @@ function createSmsProviderFromEnv(): SmsProvider {
 
 /**
  * The SMS provider chosen by `SMS_PROVIDER` (`fake` by default), created on
- * first use. Better Auth's `phoneNumber` plugin can use it as:
+ * first use. In production the fake provider throws here unless
+ * `SMS_ALLOW_FAKE_IN_PRODUCTION=true`. Better Auth's `phoneNumber` plugin can use it as:
  *
  * ```ts
  * sendOTP: ({ phoneNumber, code }) =>

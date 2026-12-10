@@ -23,6 +23,11 @@ const serverEnv = createEnv({
     // SMS (src/lib/sms). The KAVENEGAR_* vars are required only when
     // SMS_PROVIDER=kavenegar; `getSmsProvider()` checks them on first use.
     SMS_PROVIDER: z.enum(["fake", "kavenegar"]).default("fake"),
+    // The fake provider is refused in production unless this is "true".
+    SMS_ALLOW_FAKE_IN_PRODUCTION: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((value) => value === "true"),
     SMS_FAKE_CODE: z
       .string()
       .regex(/^\d{4,8}$/)
