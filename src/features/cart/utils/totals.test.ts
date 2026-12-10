@@ -84,6 +84,15 @@ describe("getDiscountAmount", () => {
     );
   });
 
+  it("caps a percent above 100 at the subtotal", () => {
+    expect(getDiscountAmount(300_000, { ...percent, value: 150 })).toBe(
+      300_000,
+    );
+    expect(computeTotals(300_000, null, { ...percent, value: 150 }).total).toBe(
+      0,
+    );
+  });
+
   it("rounds percent discounts to whole Toman", () => {
     expect(getDiscountAmount(333_335, percent)).toBe(33_334);
   });

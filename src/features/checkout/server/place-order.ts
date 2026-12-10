@@ -7,6 +7,7 @@ import {
   toOrder,
 } from "@/features/orders/server/mappers";
 import { revalidateCatalog } from "@/features/products/server/revalidate";
+import { exceedsMoneyLimit } from "@/lib/money";
 import { db } from "@/prisma/db";
 import type { z } from "zod";
 
@@ -40,6 +41,9 @@ class CheckoutError extends Error {
     this.field = field;
   }
 }
+
+const ORDER_TOO_LARGE_ERROR =
+  "This order is too large to pay online; please split it";
 
 type PlaceOrderInput = z.output<typeof placeOrderSchema>;
 
@@ -77,6 +81,15 @@ async function placeOrder(input: PlaceOrderInput, userId: string | null) {
   }
 
   const totals = computeTotals(cart.subtotal, method, discount);
+  // Money columns are int4; fail with a clear message, not "out of range".
+  if (
+    exceedsMoneyLimit([
+      totals.subtotal,
+      totals.total,
+      ...cart.items.map((item) => item.lineTotal),
+    ])
+  )
+    throw new CheckoutError(ORDER_TOO_LARGE_ERROR, "cart");
   const placedAt = new Date();
 
   const order = await db.$transaction(async (tx) => {
@@ -231,4 +244,4 @@ async function placeOrder(input: PlaceOrderInput, userId: string | null) {
   return toOrder(order);
 }
 
-export { CheckoutError, placeOrder };
+export { CheckoutError, ORDER_TOO_LARGE_ERROR, placeOrder };

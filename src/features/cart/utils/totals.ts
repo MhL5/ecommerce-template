@@ -45,14 +45,19 @@ function getFreeShippingThreshold(methods: ShippingPrice[]) {
   return thresholds.length ? Math.min(...thresholds) : null;
 }
 
-/** Toman taken off the subtotal (0 for free-shipping codes). */
+/**
+ * Toman taken off the subtotal (0 for free-shipping codes). Never negative and
+ * never more than the subtotal, even for a stored percent above 100.
+ */
 function getDiscountAmount(subtotal: number, discount: Discount | null) {
   if (!discount || subtotal < (discount.minSubtotal ?? 0)) return 0;
-  if (discount.kind === "percent") {
-    return Math.round((subtotal * discount.value) / 100);
-  }
-  if (discount.kind === "fixed") return Math.min(subtotal, discount.value);
-  return 0;
+  const amount =
+    discount.kind === "percent"
+      ? Math.round((subtotal * discount.value) / 100)
+      : discount.kind === "fixed"
+        ? discount.value
+        : 0;
+  return Math.min(subtotal, Math.max(0, amount));
 }
 
 type OrderTotals = {

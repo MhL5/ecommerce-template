@@ -12,7 +12,11 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as discounts from "./discounts";
-import { CheckoutError, placeOrder } from "./place-order";
+import {
+  CheckoutError,
+  ORDER_TOO_LARGE_ERROR,
+  placeOrder,
+} from "./place-order";
 
 // Lets one test skip the check made before the transaction, to prove the
 // check inside it on its own.
@@ -50,6 +54,23 @@ async function stock() {
 }
 
 describe("placeOrder", () => {
+  it("refuses an order too large for the money columns, taking no stock", async () => {
+    const { variant } = await createProduct({
+      price: 1_000_000_000,
+      stock: 10,
+    });
+    await addToCart({ guest: true }, variant.id, 3);
+
+    await expect(placeOrder(placeOrderInput(), null)).rejects.toThrow(
+      ORDER_TOO_LARGE_ERROR,
+    );
+    expect(await db.order.count()).toBe(0);
+    expect(
+      (await db.productVariant.findUniqueOrThrow({ where: { id: variant.id } }))
+        .stock,
+    ).toBe(10);
+  });
+
   it("turns the cart into an order, takes stock and empties the cart", async () => {
     const user = await createUser();
     await addToCart({ userId: user.id }, variantId, 2);

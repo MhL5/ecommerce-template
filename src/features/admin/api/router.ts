@@ -24,6 +24,7 @@ import {
   adjustRating,
   toCustomerReview,
 } from "@/features/reviews/server/reviews";
+import { MAX_MONEY_TOMAN } from "@/lib/money";
 import { adminProcedure } from "@/lib/orpc/base";
 import { db } from "@/prisma/db";
 import { Prisma } from "@/prisma/generated/client";
@@ -31,7 +32,8 @@ import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
 const id = z.object({ id: z.uuid() });
-const toman = z.number().int().nonnegative();
+/** Integer Toman, capped so it fits the `int4` money columns. */
+const toman = z.number().int().nonnegative().max(MAX_MONEY_TOMAN);
 
 const saleAbovePrice = (values: {
   price?: number | undefined;
@@ -182,7 +184,8 @@ const discountFields = z.object({
     .regex(/^[A-Z0-9_-]{3,20}$/),
   description: z.string().trim().min(3),
   kind: z.enum(["percent", "fixed", "free-shipping"]),
-  value: z.number().int().nonnegative(),
+  // Percent (checked to be 1–100 below) or Toman, depending on `kind`.
+  value: toman,
   minSubtotal: toman.optional(),
   startsAt: day,
   endsAt: day,
@@ -362,7 +365,16 @@ const discounts = {
   /** Creates a code, or updates it when `id` is given. Codes are unique. */
   save: adminProcedure
     .meta(openapi({ method: "POST", path: "/admin/discounts" }))
-    .input(discountFields.extend({ id: z.uuid().optional() }))
+    .input(
+      discountFields
+        .extend({ id: z.uuid().optional() })
+        .refine(
+          (fields) =>
+            fields.kind !== "percent" ||
+            (fields.value >= 1 && fields.value <= 100),
+          { path: ["value"], error: "Percent must be between 1 and 100" },
+        ),
+    )
     .handler(async ({ input: { id, ...fields }, errors }) => {
       const clash = await db.discount.findUnique({
         where: { code: fields.code },
@@ -377,12 +389,7 @@ const discounts = {
           fields.kind === "free-shipping"
             ? ("free_shipping" as const)
             : fields.kind,
-        value:
-          fields.kind === "percent"
-            ? Math.min(fields.value, 100)
-            : fields.kind === "fixed"
-              ? fields.value
-              : 0,
+        value: fields.kind === "free-shipping" ? 0 : fields.value,
         minSubtotal: fields.minSubtotal ?? null,
       };
       if (!id) return toDiscountCode(await db.discount.create({ data }));
