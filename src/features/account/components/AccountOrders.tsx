@@ -19,7 +19,6 @@ import {
 import { Link } from "@/components/ui/link";
 import { AccountOrdersSkeleton } from "@/features/account/components/AccountSkeleton";
 import { useSession } from "@/features/auth/hooks/use-session";
-import type { PublicUser } from "@/features/auth/types";
 import { CancelOrderButton } from "@/features/orders/components/CancelOrderButton";
 import { OrderDetails } from "@/features/orders/components/OrderDetails";
 import { OrderStatusBadge } from "@/features/orders/components/OrderStatusBadge";
@@ -39,7 +38,7 @@ const getHash = () => decodeURIComponent(window.location.hash.slice(1));
 const getServerHash = () => "";
 
 /** Mounted once orders have loaded, so the newest one starts open. */
-function OrderList({ user, orders }: { user: PublicUser; orders: Order[] }) {
+function OrderList({ orders }: { orders: Order[] }) {
   const hash = useSyncExternalStore(subscribeToHash, getHash, getServerHash);
   const [open, setOpen] = useState<string[]>(() =>
     orders[0] ? [orders[0].id] : [],
@@ -62,8 +61,7 @@ function OrderList({ user, orders }: { user: PublicUser; orders: Order[] }) {
           </EmptyMedia>
           <EmptyTitle>No orders yet</EmptyTitle>
           <EmptyDescription>
-            Orders you place while signed in — or as a guest with {user.email} —
-            will appear here.
+            Orders you place while signed in will appear here.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
@@ -138,7 +136,7 @@ function AccountOrders() {
   // AccountShell redirects signed-out visitors; show a skeleton meanwhile,
   // and until the orders have loaded.
   if (!user || !hydrated) return <AccountOrdersSkeleton />;
-  return <OrderList user={user} orders={orders} />;
+  return <OrderList orders={orders} />;
 }
 
 export { AccountOrders };

@@ -70,9 +70,7 @@ function Customers() {
   const visible = rows.filter(
     (row) =>
       (kind === "all" || row.kind === kind) &&
-      terms.every((term) =>
-        `${row.name} ${row.email}`.toLowerCase().includes(term),
-      ),
+      terms.every((term) => row.searchText.toLowerCase().includes(term)),
   );
   const accounts = rows.filter((row) => row.kind === "account").length;
   const repeat = rows.filter((row) => row.orders > 1).length;
@@ -122,7 +120,7 @@ function Customers() {
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Name or email…"
+                placeholder="Name, mobile or email…"
                 aria-label="Search customers"
               />
               <InputGroupAddon>
@@ -137,7 +135,7 @@ function Customers() {
               <EmptyHeader>
                 <EmptyTitle>No customers match</EmptyTitle>
                 <EmptyDescription>
-                  Try a different name or email.
+                  Try a different name, mobile number or email.
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -171,7 +169,7 @@ function Customers() {
                             {row.name}
                           </span>
                           <span className="truncate text-xs text-muted-foreground">
-                            {row.email}
+                            {row.contact}
                           </span>
                         </span>
                       </div>
@@ -206,7 +204,7 @@ function Customers() {
                           render={
                             <Link
                               href={
-                                `/admin/orders?q=${encodeURIComponent(row.email)}` as Route
+                                `/admin/orders?q=${encodeURIComponent(row.ordersQuery)}` as Route
                               }
                             />
                           }

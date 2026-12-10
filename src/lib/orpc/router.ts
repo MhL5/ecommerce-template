@@ -1,3 +1,4 @@
+import { accountRouter } from "@/features/account/api/router";
 import { addressesRouter } from "@/features/addresses/api/router";
 import { adminRouter } from "@/features/admin/api/router";
 import { cartRouter } from "@/features/cart/api/router";
@@ -19,6 +20,7 @@ export const router = base.router({
   wishlist: wishlistRouter,
   checkout: checkoutRouter,
   orders: ordersRouter,
+  account: accountRouter,
   addresses: addressesRouter,
   reviews: reviewsRouter,
   admin: adminRouter,

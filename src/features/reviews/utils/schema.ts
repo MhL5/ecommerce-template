@@ -38,6 +38,9 @@ function validateReview(
 
 /** "Priya Shah" → "Priya S.", like the catalogue's generated reviews. */
 function reviewAuthorName(fullName: string) {
+  // Accounts are named after their mobile number until the Customer gives a
+  // name; never publish that.
+  if (!/\p{L}/u.test(fullName)) return "Customer";
   const [first = "", ...rest] = fullName.trim().split(/\s+/);
   const initial = rest.at(-1)?.charAt(0).toUpperCase();
   return initial ? `${first} ${initial}.` : first;

@@ -12,6 +12,7 @@ import {
 import { Link } from "@/components/ui/link";
 import { useAuthActions } from "@/features/auth/hooks/use-auth-actions";
 import type { PublicUser, UserRole } from "@/features/auth/types";
+import { displayName } from "@/features/auth/utils/user";
 import { SquareLock02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
@@ -26,8 +27,8 @@ function AccessDenied({ user, role }: { user: PublicUser; role: UserRole }) {
         </EmptyMedia>
         <EmptyTitle>You don’t have access to this page</EmptyTitle>
         <EmptyDescription>
-          You’re signed in as {user.email}, which isn’t an {role} account. Sign
-          in with the demo admin account to continue.
+          You’re signed in as {displayName(user)}, which isn’t an {role}
+          account. Sign in with the demo admin account to continue.
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent className="flex-row justify-center">

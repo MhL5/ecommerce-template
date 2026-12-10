@@ -283,6 +283,7 @@ const users = {
           id: true,
           name: true,
           email: true,
+          phoneNumber: true,
           role: true,
           createdAt: true,
         },
