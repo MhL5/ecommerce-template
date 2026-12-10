@@ -26,9 +26,14 @@ type AdminVariant = {
   isActive: boolean;
 };
 
+/** One image of a Product's gallery. */
+type AdminImage = { id: string; url: string; alt: string };
+
 /** A product as the shop shows it, plus what the admin form edits. */
 type AdminProduct = Product & {
   variantSetup: { options: AdminOption[]; variants: AdminVariant[] };
+  /** The Product's images in shop order; the first is the cover. */
+  gallery: AdminImage[];
 };
 
 /** A category as the admin manages it (mirrors the `category` table). */
@@ -96,6 +101,7 @@ export type {
   AdminBrandInput,
   AdminCategory,
   AdminCategoryInput,
+  AdminImage,
   AdminOption,
   AdminProduct,
   AdminShippingMethod,

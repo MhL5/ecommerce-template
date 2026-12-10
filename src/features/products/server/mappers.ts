@@ -73,6 +73,7 @@ function toProduct(row: ProductRow): Product {
     reviewCount: row.reviewCount,
     stock: row.variants.reduce((sum, variant) => sum + variant.stock, 0),
     images: row.images.map((image) => image.url),
+    imageAlts: row.images.map((image) => image.alt),
     tags: row.tags,
     featured: row.featured,
     createdAt: (row.publishedAt ?? row.createdAt).toISOString(),

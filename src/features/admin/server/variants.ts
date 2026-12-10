@@ -1,3 +1,4 @@
+import { toAdminImage } from "@/features/admin/server/product-images";
 import type { AdminProduct } from "@/features/admin/types";
 import {
   combinationKey,
@@ -82,6 +83,7 @@ function toAdminProduct(row: AdminProductRow): AdminProduct {
         isActive: variant.isActive,
       })),
     },
+    gallery: row.images.map(toAdminImage),
   };
 }
 

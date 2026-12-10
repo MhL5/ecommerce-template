@@ -5,13 +5,17 @@ import { cn } from "@/lib/utils";
 import { useState } from "react";
 
 type ProductGalleryProps = {
+  /** In gallery order; the first is the cover. */
   images: string[];
+  /** Alt text per image; falls back to a generic description. */
+  alts?: string[] | undefined;
   name: string;
   soldOut?: boolean;
 };
 
 function ProductGallery({
   images,
+  alts = [],
   name,
   soldOut = false,
 }: ProductGalleryProps) {
@@ -24,7 +28,10 @@ function ProductGallery({
         <Img
           key={current}
           src={current}
-          alt={`${name} — image ${active + 1} of ${images.length}`}
+          alt={
+            alts[active] ||
+            `${name} — image ${active + 1} of ${Math.max(images.length, 1)}`
+          }
           fill
           priority
           sizes="(min-width: 1024px) 45vw, 100vw"
