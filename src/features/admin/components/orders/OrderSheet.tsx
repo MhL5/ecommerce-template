@@ -32,7 +32,7 @@ import {
 import { useSetOrderStatus } from "@/features/orders/hooks/use-orders";
 import type { Order, OrderStatus } from "@/features/orders/types";
 import { STATUS_FLOW } from "@/features/orders/utils/status";
-import { formatDate } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { useState } from "react";
 
 const actionLabels: Partial<Record<OrderStatus, string>> = {
@@ -124,7 +124,7 @@ function OrderSheet({
                 <OrderStatusBadge status={order.status} />
               </div>
               <SheetDescription>
-                Placed {formatDate(order.createdAt)} by{" "}
+                Placed {formatDateTime(order.createdAt)} by{" "}
                 {order.shippingAddress.recipientName} ({order.email})
                 {order.userId ? "" : " · guest checkout"}
               </SheetDescription>
