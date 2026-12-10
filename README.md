@@ -92,6 +92,7 @@ The client is generated into `src/prisma/generated/` (git-ignored; `pnpm install
 | -------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------- |
 | `SMS_PROVIDER`                         | `fake`  | `fake` writes every message to the server console; `kavenegar` sends real SMS                                  |
 | `SMS_FAKE_CODE`                        | `11111` | With the fake provider outside production, every Verification Code is this. In production the codes are random |
+| `SMS_ALLOW_FAKE_IN_PRODUCTION`         | `false` | In production the fake provider throws unless this is `true`; it then logs masked lines (no code)              |
 | `KAVENEGAR_API_KEY`                    |         | Kavenegar API key. Required with `SMS_PROVIDER=kavenegar`                                                      |
 | `KAVENEGAR_TEMPLATE_VERIFICATION_CODE` |         | Verify Lookup template for Verification Codes (`%token` = the code)                                            |
 | `KAVENEGAR_TEMPLATE_ORDER_CONFIRMED`   |         | Template for order confirmation (`%token` = order number)                                                      |

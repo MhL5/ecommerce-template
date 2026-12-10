@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createFakeSmsProvider } from "./fake-provider";
+import { assertFakeSmsAllowed, createFakeSmsProvider } from "./fake-provider";
 import { SmsError } from "./types";
 
 describe("createFakeSmsProvider", () => {
@@ -41,10 +41,40 @@ describe("createFakeSmsProvider", () => {
     );
   });
 
+  it("masks the mobile number and never logs the code with maskLogs", async () => {
+    const log = vi.fn();
+    const provider = createFakeSmsProvider({ log, maskLogs: true });
+    await provider.sendVerificationCode("09123456789", "482913");
+    expect(log).toHaveBeenCalledWith(
+      "[sms:fake] to 0912***6789: Verification Code ******",
+    );
+    expect(log.mock.calls[0]![0]).not.toContain("482913");
+  });
+
   it("rejects numbers that are not Iranian mobiles", async () => {
     const provider = createFakeSmsProvider({ log: vi.fn() });
     await expect(
       provider.sendVerificationCode("02112345678", "11111"),
     ).rejects.toBeInstanceOf(SmsError);
+  });
+});
+
+describe("assertFakeSmsAllowed", () => {
+  it("allows the fake provider outside production", () => {
+    expect(() =>
+      assertFakeSmsAllowed({ production: false, allowInProduction: false }),
+    ).not.toThrow();
+  });
+
+  it("refuses it in production without the opt-in", () => {
+    expect(() =>
+      assertFakeSmsAllowed({ production: true, allowInProduction: false }),
+    ).toThrow("SMS_ALLOW_FAKE_IN_PRODUCTION");
+  });
+
+  it("allows it in production with the opt-in", () => {
+    expect(() =>
+      assertFakeSmsAllowed({ production: true, allowInProduction: true }),
+    ).not.toThrow();
   });
 });

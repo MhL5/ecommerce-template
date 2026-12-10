@@ -475,7 +475,8 @@ function buildOrders(catalog: ReturnType<typeof buildCatalog>) {
       updatedAt,
     });
 
-    if (discountId)
+    // Cancelling an order deletes its redemption (see `changeOrderStatus`).
+    if (discountId && order.status !== "cancelled")
       redemptionRows.push({
         id: seedId(`redemption:${order.id}`),
         discountId,
@@ -498,13 +499,10 @@ async function buildSeed() {
   const userNames = new Map(users.userRows.map((u) => [u.id!, u.name]));
   const orders = buildOrders(catalog);
 
-  // Cached redemption counts on each code; cancelled orders don't count.
-  const cancelled = new Set(
-    orders.orderRows.filter((o) => o.status === "cancelled").map((o) => o.id),
-  );
+  // Cached redemption counts on each code (cancelled orders have none).
   for (const row of checkout.discountRows)
     row.usedCount = orders.redemptionRows.filter(
-      (r) => r.discountId === row.id && !cancelled.has(r.orderId),
+      (r) => r.discountId === row.id,
     ).length;
 
   // Fold published shopper reviews into their product's cached rating, the

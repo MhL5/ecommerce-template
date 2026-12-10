@@ -7,6 +7,7 @@ import {
   toOrder,
 } from "@/features/orders/server/mappers";
 import { revalidateCatalog } from "@/features/products/server/revalidate";
+import { exceedsMoneyLimit } from "@/lib/money";
 import {
   PAYMENT_CALLBACK_PATH,
   PaymentProviderError,
@@ -47,6 +48,9 @@ class CheckoutError extends Error {
   }
 }
 
+const ORDER_TOO_LARGE_ERROR =
+  "This order is too large to pay online; please split it";
+
 type PlaceOrderInput = z.output<typeof placeOrderSchema>;
 
 /**
@@ -84,6 +88,15 @@ async function placeOrder(input: PlaceOrderInput, userId: string | null) {
   }
 
   const totals = computeTotals(cart.subtotal, method, discount);
+  // Money columns are int4; fail with a clear message, not "out of range".
+  if (
+    exceedsMoneyLimit([
+      totals.subtotal,
+      totals.total,
+      ...cart.items.map((item) => item.lineTotal),
+    ])
+  )
+    throw new CheckoutError(ORDER_TOO_LARGE_ERROR, "cart");
   const placedAt = new Date();
   const orderId = crypto.randomUUID();
   const orderNumber = `NS-${randomReference(6)}`;
@@ -259,4 +272,4 @@ async function placeOrder(input: PlaceOrderInput, userId: string | null) {
   return { order: toOrder(order), redirectUrl: gatewayPayment.redirectUrl };
 }
 
-export { CheckoutError, placeOrder };
+export { CheckoutError, ORDER_TOO_LARGE_ERROR, placeOrder };

@@ -21,6 +21,7 @@ import { SLUG_HINT, isValidSlug } from "@/features/admin/utils/slug";
 import { revalidateShippingMethods } from "@/features/checkout/server/shipping";
 import { revalidateCatalog } from "@/features/products/server/revalidate";
 import { pluralize } from "@/lib/format";
+import { MAX_MONEY_TOMAN } from "@/lib/money";
 import { adminProcedure } from "@/lib/orpc/base";
 import { openapi } from "@orpc/openapi";
 import { z } from "zod";
@@ -33,7 +34,8 @@ import { z } from "zod";
 
 const id = z.object({ id: z.uuid() });
 const move = id.extend({ direction: z.enum(["up", "down"]) });
-const toman = z.number().int().nonnegative();
+/** Integer Toman, capped so it fits the `int4` money columns. */
+const toman = z.number().int().nonnegative().max(MAX_MONEY_TOMAN);
 const days = z.number().int().min(0).max(365).nullable();
 
 const slug = z.string().trim().refine(isValidSlug, { error: SLUG_HINT });
