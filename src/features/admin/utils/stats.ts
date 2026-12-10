@@ -23,8 +23,8 @@ function getInventoryStats(products: Product[]) {
   };
 }
 
-function filterAdminProducts(
-  products: Product[],
+function filterAdminProducts<T extends Product>(
+  products: T[],
   {
     search,
     categoryId,

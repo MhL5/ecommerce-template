@@ -22,8 +22,8 @@ import {
 import { Link } from "@/components/ui/link";
 import { toast } from "@/components/ui/toast";
 import { useProductActions } from "@/features/admin/hooks/use-admin";
+import type { AdminProduct } from "@/features/admin/types";
 import { toastError } from "@/features/admin/utils/errors";
-import type { Product } from "@/features/products/types";
 import {
   Delete02Icon,
   Edit02Icon,
@@ -38,8 +38,8 @@ function ProductRowActions({
   product,
   onEdit,
 }: {
-  product: Product;
-  onEdit: (product: Product) => void;
+  product: AdminProduct;
+  onEdit: (product: AdminProduct) => void;
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { updateProduct, deleteProduct, isPending } = useProductActions();

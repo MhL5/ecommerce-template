@@ -68,11 +68,11 @@ Server Components ──"use cache" queries ───────┘        │
       `mock`, and `PaymentFields.tsx` is a test-card form. Needs a gateway
       (e.g. Stripe), a webhook, a `pending` → `paid` / `failed` order flow, and
       refunds. Decide gateway, currency and countries first.
-- [ ] **Admin: options and variants.** Product form creates one default variant
-      with one price and stock. Needs: define options (Color, Size), generate
-      variants from them, per-variant price / compare-at / SKU / stock /
-      weight, and regenerate variants when options change. Today the price
-      update overwrites every variant's price.
+- [x] **Admin: options and variants.** The product form edits Options and
+      their values; every combination is a Variant with its own SKU, price,
+      compare-at price and stock, and can be switched off. Changing Options
+      keeps matching Variants and deactivates the rest (never deletes).
+      Per-variant weight is not editable yet.
 - [ ] **Admin: attributes.** Define attributes (type, unit, filterable,
       select options), suggest them per category (`category_attribute`), and set
       values on a product or variant (Material, Grade, …). Only
