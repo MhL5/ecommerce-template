@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Dummy values so env validation passes; nothing here talks to a real service.
+# BETTER_AUTH_SECRET is generated per job (see the "Generate auth secret" steps).
+env:
+  NEXT_PUBLIC_FRONTEND_DOMAIN: http://localhost:3000
+  NEXT_PUBLIC_CONTACT_US_SUPPORT_LINK: http://localhost:3000/contact
+  NEXT_DATABASE_URL: postgres://postgres@localhost:5432/app
+  TEST_DATABASE_URL: postgres://postgres@localhost:5432/test
+  NEXT_AWS_ENDPOINT_URL_S3: http://localhost:9000
+  NEXT_AWS_ACCESS_KEY_ID: ci
+  NEXT_AWS_SECRET_ACCESS_KEY: ci
+  NEXT_AWS_REGION: us-east-1
+  BETTER_AUTH_API_KEY: ci
+  BETTER_AUTH_URL: http://localhost:3000
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  check:
+    name: Typecheck, lint, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: Generate auth secret
+        run: echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test --run
+
+  integration:
+    name: Integration tests and build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: Generate auth secret
+        run: echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - run: pnpm install --frozen-lockfile
+      - name: Create the test database
+        run: psql -h localhost -U postgres -c "CREATE DATABASE test"
+      - run: pnpm test:integration --run
+      - name: Migrate and seed the app database
+        run: pnpm exec prisma migrate deploy && pnpm db:seed
+      - run: pnpm build
