@@ -46,6 +46,9 @@ const serverEnv = createEnv({
       .enum(["true", "false"])
       .default("false")
       .transform((value) => value === "true"),
+    // Bearer token for /api/cron/* (expiring unpaid orders). Unset, those
+    // routes answer 401 to everyone.
+    CRON_SECRET: z.string().min(16).optional(),
   },
   experimental__runtimeEnv: process.env,
 });

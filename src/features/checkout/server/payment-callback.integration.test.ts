@@ -1,15 +1,18 @@
 import { GET } from "@/app/api/payments/callback/route";
+import { expirePendingOrders } from "@/features/orders/server/status";
 import * as payments from "@/lib/payments";
+import { fakePaymentProvider } from "@/lib/payments/fake";
 import { createZarinpalProvider } from "@/lib/payments/zarinpal";
 import { db } from "@/prisma/db";
 import {
   addToCart,
+  createDiscount,
   createProduct,
   createShippingMethod,
   placeOrderInput,
 } from "@/test/integration/factories";
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   callbackRedirectPath,
@@ -25,6 +28,15 @@ vi.mock("@/lib/payments", async (importOriginal) => {
 
 let variantId: string;
 
+const minutesFromNow = (minutes: number) =>
+  new Date(Date.now() + minutes * 60_000);
+
+async function stock() {
+  return (
+    await db.productVariant.findUniqueOrThrow({ where: { id: variantId } })
+  ).stock;
+}
+
 beforeEach(async () => {
   // Back to the env provider (`fake`); mockReset keeps vi.fn's implementation.
   vi.mocked(payments.getPaymentProvider).mockReset();
@@ -35,6 +47,10 @@ beforeEach(async () => {
     price: 20_000,
     stock: 10,
   }));
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 /** Places a Guest order and returns it with its pending Payment. */
@@ -61,7 +77,9 @@ async function orderState(orderId: string) {
         orderBy: { createdAt: "asc" },
         select: { status: true },
       },
-      payments: { select: { status: true, transactionId: true } },
+      payments: {
+        select: { status: true, transactionId: true, failureReason: true },
+      },
     },
   });
 }
@@ -82,12 +100,17 @@ describe("handlePaymentCallback (fake gateway)", () => {
       statusEvents: [{ status: "pending" }, { status: "processing" }],
     });
     expect(order.payments).toEqual([
-      { status: "paid", transactionId: expect.any(String) },
+      {
+        status: "paid",
+        transactionId: expect.any(String),
+        failureReason: null,
+      },
     ]);
   });
 
-  it("marks a failed payment and leaves the order Pending Payment", async () => {
+  it("cancels the order and returns its stock when the payment fails", async () => {
     const { orderId, payment } = await placePendingOrder();
+    expect(await stock()).toBe(8);
 
     const result = await handlePaymentCallback(
       callback(payment.providerReference!, "NOK"),
@@ -98,16 +121,107 @@ describe("handlePaymentCallback (fake gateway)", () => {
       `/checkout/payment-failed?order=${orderId}`,
     );
     expect(await orderState(orderId)).toMatchObject({
-      status: "pending",
+      status: "cancelled",
       paymentStatus: "failed",
-      statusEvents: [{ status: "pending" }],
+      statusEvents: [{ status: "pending" }, { status: "cancelled" }],
+      payments: [
+        {
+          status: "failed",
+          failureReason: "Payment was cancelled at the gateway",
+        },
+      ],
+    });
+    expect(
+      await db.orderStatusEvent.findFirst({
+        where: { orderId, status: "cancelled" },
+        select: { note: true },
+      }),
+    ).toEqual({ note: "Payment failed" });
+    expect(await stock()).toBe(10);
+
+    // A repeated callback changes nothing and restocks nothing.
+    expect(
+      await handlePaymentCallback(callback(payment.providerReference!, "OK")),
+    ).toEqual({ outcome: "failed", orderId });
+    expect(await stock()).toBe(10);
+  });
+
+  it("frees the discount redemption of a failed payment", async () => {
+    const discount = await createDiscount({ usageLimit: 1 });
+    await addToCart({ guest: true }, variantId, 1);
+    const { order } = await placeOrder(
+      placeOrderInput({ discountCode: discount.code }),
+      null,
+    );
+    const payment = await db.payment.findFirstOrThrow({
+      where: { orderId: order.id },
+    });
+
+    await handlePaymentCallback(callback(payment.providerReference!, "NOK"));
+
+    expect(
+      await db.discount.findUniqueOrThrow({ where: { id: discount.id } }),
+    ).toMatchObject({ usedCount: 0 });
+    expect(await db.discountRedemption.count()).toBe(0);
+  });
+
+  it("doesn't verify a late callback for an order that already expired", async () => {
+    const { orderId, payment } = await placePendingOrder();
+    await expirePendingOrders(minutesFromNow(31));
+    const verify = vi.spyOn(fakePaymentProvider, "verifyPayment");
+
+    const result = await handlePaymentCallback(
+      callback(payment.providerReference!, "OK"),
+    );
+
+    expect(verify).not.toHaveBeenCalled();
+    expect(result).toEqual({ outcome: "expired", orderId });
+    expect(callbackRedirectPath(result)).toBe(
+      `/checkout/payment-failed?order=${orderId}&reason=expired`,
+    );
+    expect(await orderState(orderId)).toMatchObject({
+      status: "cancelled",
+      payments: [
+        {
+          status: "failed",
+          failureReason: "Payment not received within 30 minutes",
+          transactionId: null,
+        },
+      ],
+    });
+    expect(await stock()).toBe(10);
+  });
+
+  it("expires an order past its deadline even before the sweep has run", async () => {
+    const { orderId, payment } = await placePendingOrder();
+    const verify = vi.spyOn(fakePaymentProvider, "verifyPayment");
+
+    const result = await handlePaymentCallback(
+      callback(payment.providerReference!, "OK"),
+      fakePaymentProvider,
+      () => minutesFromNow(30),
+    );
+
+    expect(verify).not.toHaveBeenCalled();
+    expect(result).toEqual({ outcome: "expired", orderId });
+    expect(await orderState(orderId)).toMatchObject({
+      status: "cancelled",
+      paymentStatus: "failed",
+      statusEvents: [{ status: "pending" }, { status: "cancelled" }],
       payments: [{ status: "failed" }],
     });
-    // Stock stays taken until issue #7 cancels unpaid orders.
-    expect(
-      (await db.productVariant.findUniqueOrThrow({ where: { id: variantId } }))
-        .stock,
-    ).toBe(8);
+    expect(await stock()).toBe(10);
+  });
+
+  it("keeps a verified order out of the expiry sweep", async () => {
+    const { orderId, payment } = await placePendingOrder();
+    await handlePaymentCallback(callback(payment.providerReference!, "OK"));
+
+    expect(await expirePendingOrders(minutesFromNow(60))).toEqual({
+      cancelled: [],
+    });
+    expect((await orderState(orderId)).status).toBe("processing");
+    expect(await stock()).toBe(8);
   });
 
   it("changes nothing on a repeated callback", async () => {
@@ -125,6 +239,45 @@ describe("handlePaymentCallback (fake gateway)", () => {
     expect(again).toEqual({ outcome: "paid", orderId });
     expect(late).toEqual({ outcome: "paid", orderId });
     expect(await orderState(orderId)).toEqual(before);
+  });
+
+  it("doesn't let the sweep cancel an order while its payment is being verified", async () => {
+    const { orderId, payment } = await placePendingOrder();
+    // The gateway takes its time answering the verify request.
+    let answer!: () => void;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    let verifying!: () => void;
+    const started = new Promise<void>((resolve) => (verifying = resolve));
+    const verify = fakePaymentProvider.verifyPayment;
+    vi.spyOn(fakePaymentProvider, "verifyPayment").mockImplementation(
+      async (input) => {
+        verifying();
+        await answered;
+        return verify(input);
+      },
+    );
+
+    const settling = handlePaymentCallback(
+      callback(payment.providerReference!, "OK"),
+    );
+    await started;
+    // The deadline passes while the gateway is answering. Postgres skips the
+    // locked order at once; a one-connection database (`prisma dev`) makes
+    // the sweep wait for the callback instead.
+    const sweep = expirePendingOrders(minutesFromNow(31));
+    await Promise.race([
+      sweep,
+      new Promise((resolve) => setTimeout(resolve, 1000)),
+    ]);
+    answer();
+
+    expect(await sweep).toEqual({ cancelled: [] });
+    expect(await settling).toEqual({ outcome: "paid", orderId });
+    expect((await orderState(orderId)).status).toBe("processing");
+    expect(await expirePendingOrders(minutesFromNow(31))).toEqual({
+      cancelled: [],
+    });
+    expect(await stock()).toBe(8);
   });
 
   it("moves the order once when two callbacks arrive together", async () => {
@@ -265,9 +418,9 @@ describe("handlePaymentCallback (Zarinpal)", () => {
 
     expect(result).toEqual({ outcome: "failed", orderId });
     expect(await orderState(orderId)).toMatchObject({
-      status: "pending",
+      status: "cancelled",
       paymentStatus: "failed",
-      statusEvents: [{ status: "pending" }],
+      statusEvents: [{ status: "pending" }, { status: "cancelled" }],
       payments: [{ status: "failed", transactionId: null }],
     });
   });
@@ -290,6 +443,7 @@ describe("handlePaymentCallback (Zarinpal)", () => {
       paymentStatus: "pending",
       payments: [{ status: "pending" }],
     });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     // The buyer can come back and it is verified then.
     expect(
       await handlePaymentCallback(

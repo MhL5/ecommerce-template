@@ -25,7 +25,11 @@ export default defineConfig({
     fileParallelism: false,
     // The app's Prisma client reads NEXT_DATABASE_URL. global-setup.ts
     // refuses to run unless this is a local, separate database.
-    env: { NEXT_DATABASE_URL: process.env["TEST_DATABASE_URL"] ?? "" },
+    env: {
+      NEXT_DATABASE_URL: process.env["TEST_DATABASE_URL"] ?? "",
+      // For the /api/cron/* route tests.
+      CRON_SECRET: "integration-test-cron-secret",
+    },
     testTimeout: 30_000,
     hookTimeout: 120_000,
   },

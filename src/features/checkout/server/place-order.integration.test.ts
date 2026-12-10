@@ -119,6 +119,24 @@ describe("placeOrder", () => {
     expect(await stock()).toBe(10);
   });
 
+  it("first cancels expired Pending Payment orders, freeing their stock", async () => {
+    await addToCart({ guest: true }, variantId, 10);
+    const { order: abandoned } = await placeOrder(placeOrderInput(), null);
+    expect(await stock()).toBe(0);
+    await db.order.update({
+      where: { id: abandoned.id },
+      data: { createdAt: new Date(Date.now() - 31 * 60_000) },
+    });
+
+    await addToCart({ guest: true }, variantId, 4);
+    await placeOrder(placeOrderInput(), null);
+
+    expect(
+      await db.order.findUniqueOrThrow({ where: { id: abandoned.id } }),
+    ).toMatchObject({ status: "cancelled" });
+    expect(await stock()).toBe(6);
+  });
+
   describe("per-customer discount limit", () => {
     it("stops a signed-in Customer once they reach it", async () => {
       const user = await createUser();

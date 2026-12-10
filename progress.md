@@ -47,7 +47,9 @@ Server Components ──"use cache" queries ───────┘        │
   to sign in.
 - New orders start as `pending` (Pending Payment) with a pending Payment row;
   the payment callback moves them to `processing` once the gateway verifies
-  the payment. The DB's `refunded` status is not produced by the app yet.
+  the payment. A failed payment, or none within 30 minutes, cancels the order
+  and returns its stock (#7); a callback after that is never verified. The
+  DB's `refunded` status is not produced by the app yet.
 - Deleting a product in the admin archives it (`status = archived`): it leaves
   the shop, carts and wishlists, while old orders keep their snapshot.
 - Seeded `rating_average` / `review_count` stand for more reviews than exist as
@@ -66,8 +68,8 @@ Server Components ──"use cache" queries ───────┘        │
 ### Blocks selling
 
 - [x] **Real payments.** `PaymentProvider` with a fake gateway and Zarinpal
-      (`src/lib/payments`, #6). Still to do: cancel + restock unpaid orders
-      after a failed payment or 30 minutes (#7), and refunds.
+      (`src/lib/payments`, #6). Unpaid orders are cancelled and restocked
+      after a failed payment or 30 minutes (#7). Still to do: refunds.
 - [x] **Admin: options and variants.** The product form edits Options and
       their values; every combination is a Variant with its own SKU, price,
       compare-at price and stock, and can be switched off. Changing Options

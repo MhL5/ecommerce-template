@@ -111,3 +111,24 @@ Create the templates in the Kavenegar panel; `getSmsProvider()` throws on first 
 | `ZARINPAL_SANDBOX`                 | `false` | `true` uses `sandbox.zarinpal.com` (no real money)                                                                  |
 
 Amounts are integer Toman everywhere; the Zarinpal adapter converts to Rial (×10). The fake gateway page returns 404 unless `PAYMENT_PROVIDER=fake`. In production (`NODE_ENV=production`) the fake gateway is refused: checkout fails with a clear error unless you set `PAYMENT_PROVIDER=zarinpal`, or `PAYMENT_ALLOW_FAKE_IN_PRODUCTION=true` for a demo store where nobody pays for real.
+
+### Unpaid orders
+
+A Pending Payment order holds its stock for 30 minutes (`PENDING_PAYMENT_TTL_MINUTES` in `src/features/orders/utils/payment-deadline.ts`). Until then the buyer can press **Pay now** on their order (or on the payment-failed page) to start a new payment attempt. The order is Cancelled, and its stock and discount redemption returned, when:
+
+- the gateway says the payment failed (right away, in the callback);
+- 30 minutes pass without a verified payment (`expirePendingOrders`, see below);
+- the gateway calls back after the 30 minutes. The payment is then **not verified**: Zarinpal returns an unverified payment to the payer by itself, and the buyer sees the payment-failed page saying the order expired.
+
+`expirePendingOrders` runs at the start of every checkout, so abandoned stock frees up even without a scheduler, and from a cron route. Set `CRON_SECRET` and call it every 5 minutes:
+
+```bash
+curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://your-shop.example/api/cron/expire-orders
+# {"cancelled":0}
+```
+
+Any scheduler works (cron-job.org, a GitHub Actions `schedule`, a server crontab). On Vercel, add a `vercel.json` with `{"crons":[{"path":"/api/cron/expire-orders","schedule":"*/5 * * * *"}]}`: Vercel sends `CRON_SECRET` as the bearer token itself (Hobby plans only allow daily crons, so use an external scheduler there). Without `CRON_SECRET` the route answers 401 to everyone. The sweep locks each order row, so overlapping runs and a payment being verified at the same moment are safe.
+
+| Variable      | Default | What it does                                                                    |
+| ------------- | ------- | ------------------------------------------------------------------------------- |
+| `CRON_SECRET` |         | Bearer token for `/api/cron/expire-orders` (at least 16 characters). Unset: off |

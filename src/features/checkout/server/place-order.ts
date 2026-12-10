@@ -6,6 +6,7 @@ import {
   toAddressSnapshot,
   toOrder,
 } from "@/features/orders/server/mappers";
+import { expirePendingOrders } from "@/features/orders/server/status";
 import { revalidateCatalog } from "@/features/products/server/revalidate";
 import {
   PAYMENT_CALLBACK_PATH,
@@ -55,8 +56,19 @@ type PlaceOrderInput = z.output<typeof placeOrderSchema>;
  * one transaction takes stock, redeems the discount and writes the order with
  * a pending Payment row. The cart is emptied afterwards. Returns the order and
  * the gateway URL to send the shopper to.
+ *
+ * First it cancels expired Pending Payment orders, so stock held by abandoned
+ * orders is free again even when the cron job doesn't run.
  */
 async function placeOrder(input: PlaceOrderInput, userId: string | null) {
+  try {
+    await expirePendingOrders();
+  } catch (error) {
+    // Never block a checkout on the clean-up; the cron job retries it.
+    // eslint-disable-next-line no-console
+    console.error("Expiring pending orders failed", error);
+  }
+
   const cartId = await findCartId({ userId }, { create: false });
   const cart = await loadCart(cartId);
   if (!cartId || cart.items.length === 0)
