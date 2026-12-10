@@ -5,7 +5,7 @@ import { AddressLines } from "@/features/addresses/components/AddressLines";
 import { OrderTotals } from "@/features/cart/components/OrderTotals";
 import { OrderTimeline } from "@/features/orders/components/OrderTimeline";
 import type { Order, OrderPaymentStatus } from "@/features/orders/types";
-import { formatPrice } from "@/lib/format";
+import { formatDate, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
@@ -41,6 +41,10 @@ function OrderDetails({
   order: Order;
   className?: string;
 }) {
+  const refund =
+    order.status === "refunded"
+      ? order.statusHistory.findLast((event) => event.status === "refunded")
+      : undefined;
   return (
     <div className={cn("@container flex flex-col gap-6", className)}>
       <OrderTimeline order={order} />
@@ -98,11 +102,18 @@ function OrderDetails({
         <div className="flex flex-col gap-4">
           <InfoBlock title="Delivery">
             <span className="block">{order.shippingMethod}</span>
+            {order.trackingCode && (
+              <span className="block text-xs text-muted-foreground">
+                Tracking code{" "}
+                <span className="font-medium break-all text-foreground select-all">
+                  {order.trackingCode}
+                </span>
+                {order.deliveryCompany && ` · ${order.deliveryCompany}`}
+              </span>
+            )}
           </InfoBlock>
           <InfoBlock title="Payment">
-            <span className="block">
-              {paymentLabels[order.payment.status]}
-            </span>
+            <span className="block">{paymentLabels[order.payment.status]}</span>
             {order.payment.last4 && (
               <span className="block text-xs text-muted-foreground">
                 Card ending in {order.payment.last4}
@@ -111,6 +122,12 @@ function OrderDetails({
             {order.payment.transactionId && (
               <span className="block text-xs text-muted-foreground">
                 Reference {order.payment.transactionId}
+              </span>
+            )}
+            {refund && (
+              <span className="block text-xs text-muted-foreground">
+                Money returned {formatDate(refund.at)}
+                {refund.note && <span className="block">{refund.note}</span>}
               </span>
             )}
           </InfoBlock>

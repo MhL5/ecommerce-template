@@ -71,6 +71,10 @@ model Order {
   /// Address snapshot; `null` when billing matches shipping.
   billingAddress      Json?                @map("billing_address")
   customerNote        String?              @map("customer_note")
+  /// The delivery company's code for the parcel, set when the order ships.
+  trackingCode        String?              @map("tracking_code")
+  /// Free-text name of the delivery company, e.g. "Post"; optional.
+  deliveryCompany     String?              @map("delivery_company")
   cancelledAt         DateTime?            @map("cancelled_at") @db.Timestamptz
   items               OrderItem[]
   statusEvents        OrderStatusEvent[]

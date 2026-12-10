@@ -3,10 +3,13 @@ import { formatDayMonth } from "@/lib/format";
 
 const DAY = 86_400_000;
 
-/** Revenue counts every order except cancelled ones. */
-/** Paid orders that weren't cancelled count towards revenue and sales. */
+/** Paid orders that weren't cancelled or refunded count towards revenue and sales. */
 function isCounted(order: Order) {
-  return order.status !== "cancelled" && order.status !== "pending";
+  return (
+    order.status !== "cancelled" &&
+    order.status !== "refunded" &&
+    order.status !== "pending"
+  );
 }
 
 function startOfDay(time: number) {
@@ -93,6 +96,7 @@ function getStatusCounts(orders: Order[]) {
     shipped: 0,
     delivered: 0,
     cancelled: 0,
+    refunded: 0,
   };
   for (const order of orders) counts[order.status]++;
   return counts;
