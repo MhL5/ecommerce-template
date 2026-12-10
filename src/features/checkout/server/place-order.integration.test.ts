@@ -12,6 +12,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as discounts from "./discounts";
+import { handlePaymentCallback } from "./payment-callback";
 import {
   CheckoutError,
   ORDER_TOO_LARGE_ERROR,
@@ -44,7 +45,18 @@ async function checkout(
   overrides: Parameters<typeof placeOrderInput>[0] = {},
 ) {
   await addToCart(userId ? { userId } : { guest: true }, variantId);
-  return placeOrder(placeOrderInput(overrides), userId);
+  return (await placeOrder(placeOrderInput(overrides), userId)).order;
+}
+
+/** Pays an order through the payment callback, as the fake gateway does. */
+async function pay(orderId: string) {
+  const payment = await db.payment.findFirstOrThrow({ where: { orderId } });
+  await handlePaymentCallback(
+    new URLSearchParams({
+      Authority: payment.providerReference!,
+      Status: "OK",
+    }),
+  );
 }
 
 async function stock() {
@@ -75,7 +87,7 @@ describe("placeOrder", () => {
     const user = await createUser();
     await addToCart({ userId: user.id }, variantId, 2);
 
-    const order = await placeOrder(
+    const { order, redirectUrl } = await placeOrder(
       placeOrderInput({ email: user.email }),
       user.id,
     );
@@ -86,13 +98,22 @@ describe("placeOrder", () => {
     });
     expect(row).toMatchObject({
       userId: user.id,
-      status: "processing",
+      status: "pending",
+      paymentStatus: "pending",
       subtotal: 40_000,
     });
     expect(row.items).toEqual([
       expect.objectContaining({ productId, quantity: 2, unitPrice: 20_000 }),
     ]);
-    expect(row.payments).toHaveLength(1);
+    // One pending Payment for the gateway the shopper is sent to.
+    expect(row.payments).toEqual([
+      expect.objectContaining({
+        provider: "fake",
+        status: "pending",
+        amount: row.total,
+      }),
+    ]);
+    expect(redirectUrl).toContain(row.payments[0]!.providerReference);
     expect(await stock()).toBe(8);
     expect(await db.cartItem.count()).toBe(0);
   });
@@ -155,6 +176,7 @@ describe("placeOrder", () => {
       const user = await createUser();
       const code = await createDiscount({ usageLimitPerCustomer: 1 });
       const first = await checkout(user.id, { discountCode: code.code });
+      await pay(first.id);
 
       await changeOrderStatus(first.id, "cancelled", null);
 

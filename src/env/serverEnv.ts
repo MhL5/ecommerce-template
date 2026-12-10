@@ -36,6 +36,21 @@ const serverEnv = createEnv({
     KAVENEGAR_TEMPLATE_VERIFICATION_CODE: z.string().min(1).optional(),
     KAVENEGAR_TEMPLATE_ORDER_CONFIRMED: z.string().min(1).optional(),
     KAVENEGAR_TEMPLATE_ORDER_SHIPPED: z.string().min(1).optional(),
+    // Payments (see src/lib/payments). `fake` is an in-app test gateway.
+    PAYMENT_PROVIDER: z.enum(["fake", "zarinpal"]).default("fake"),
+    // Required when PAYMENT_PROVIDER=zarinpal.
+    ZARINPAL_MERCHANT_ID: z.string().min(1).optional(),
+    // `true` sends Zarinpal requests to sandbox.zarinpal.com.
+    ZARINPAL_SANDBOX: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((value) => value === "true"),
+    // The fake gateway lets anyone mark their own Orders paid, so production
+    // refuses it unless this is `true` (e.g. a public demo deployment).
+    PAYMENT_ALLOW_FAKE_IN_PRODUCTION: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((value) => value === "true"),
   },
   experimental__runtimeEnv: process.env,
 });

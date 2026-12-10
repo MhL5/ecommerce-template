@@ -25,12 +25,15 @@ function useValidateDiscount() {
   };
 }
 
-/** Places the order; the cart query is emptied on success. */
+/**
+ * Places the order (Pending Payment) and resolves to `{ order, redirectUrl }`;
+ * send the shopper to `redirectUrl` to pay. The cart query is emptied.
+ */
 function usePlaceOrder() {
   const queryClient = useQueryClient();
   return useMutation(
     orpc.checkout.placeOrder.mutationOptions({
-      onSuccess: (order) => {
+      onSuccess: ({ order }) => {
         queryClient.setQueryData(orpc.cart.get.queryKey(), {
           items: [],
           count: 0,

@@ -4,7 +4,7 @@ import { ProductPrice } from "@/features/products/components/ProductPrice";
 import { ProductRating } from "@/features/products/components/ProductRating";
 import type { Product } from "@/features/products/types";
 import { getDiscountPercent } from "@/features/products/utils/product";
-import { formatPrice } from "@/lib/format";
+import { formatPercent, formatPrice } from "@/lib/format";
 import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactNode } from "react";
@@ -43,7 +43,7 @@ function ProductInfo({ product, children }: ProductInfoProps) {
         {discount > 0 && product.compareAtPrice && (
           <p className="text-sm text-muted-foreground">
             You save {formatPrice(product.compareAtPrice - product.price)} (
-            {discount}%)
+            {formatPercent(discount)})
           </p>
         )}
         <div>
