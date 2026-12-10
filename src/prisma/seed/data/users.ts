@@ -1,22 +1,34 @@
 import type { OrderAddress, User } from "../types";
 
 /**
- * Demo accounts. The seed creates Better Auth credential accounts for them.
+ * Demo accounts. Accounts are identified by their mobile number (ADR 0002);
+ * the email is an optional profile field.
  *
- *   Customer: demo@northstar.test  / demo1234
- *   Admin:    admin@northstar.test / admin1234
+ *   Customer: 09121111111 / password demo1234
+ *   Admin:    09120000000 / password admin1234
  *
- * The login page offers buttons that fill these in.
+ * In development the fake SMS provider's Verification Code is always
+ * `SMS_FAKE_CODE` (11111), and the login page's demo buttons sign in with it.
+ * The passwords work everywhere.
  */
 const DEMO_ACCOUNTS = {
-  customer: { email: "demo@northstar.test", password: "demo1234" },
-  admin: { email: "admin@northstar.test", password: "admin1234" },
+  customer: {
+    mobile: "09121111111",
+    email: "demo@northstar.test",
+    password: "demo1234",
+  },
+  admin: {
+    mobile: "09120000000",
+    email: "admin@northstar.test",
+    password: "admin1234",
+  },
 } as const;
 
 const seedUsers: User[] = [
   {
     id: "u-demo",
     name: "Alex Morgan",
+    mobile: DEMO_ACCOUNTS.customer.mobile,
     email: DEMO_ACCOUNTS.customer.email,
     role: "customer",
     password: DEMO_ACCOUNTS.customer.password,
@@ -25,6 +37,7 @@ const seedUsers: User[] = [
   {
     id: "u-admin",
     name: "Sam Rivera",
+    mobile: DEMO_ACCOUNTS.admin.mobile,
     email: DEMO_ACCOUNTS.admin.email,
     role: "admin",
     password: DEMO_ACCOUNTS.admin.password,
@@ -34,7 +47,9 @@ const seedUsers: User[] = [
 
 /**
  * Background shoppers so the admin's customers and orders pages have data.
- * They have no password, so nobody can sign in as them.
+ * Their mobile number is the one on their address. They have no password,
+ * so outside development (where any seeded number signs in with the fake
+ * code) nobody can sign in as them.
  */
 const demoShoppers: {
   id: string;
@@ -154,6 +169,7 @@ seedUsers.push(
   ...demoShoppers.map((shopper): User => ({
     id: shopper.id,
     name: shopper.name,
+    mobile: shopper.address.recipientMobile,
     email: shopperEmail(shopper.name),
     role: "customer",
     password: null,

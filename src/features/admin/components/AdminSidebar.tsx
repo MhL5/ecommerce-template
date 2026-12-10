@@ -28,9 +28,10 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { adminNav, getActiveNavItem } from "@/features/admin/config";
+import { UserInitials } from "@/features/auth/components/UserInitials";
 import { useAuthActions } from "@/features/auth/hooks/use-auth-actions";
 import type { PublicUser } from "@/features/auth/types";
-import { initials } from "@/features/auth/utils/initials";
+import { contactLine, displayName } from "@/features/auth/utils/user";
 import { SITE_NAME } from "@/features/layout/config";
 import {
   ArrowUpDownIcon,
@@ -125,13 +126,15 @@ function AdminSidebar({ user }: { user: PublicUser | null }) {
                 <DropdownMenuTrigger render={<SidebarMenuButton size="lg" />}>
                   <Avatar size="sm" className="size-8">
                     <AvatarFallback className="bg-primary text-xs text-primary-foreground">
-                      {initials(user.name)}
+                      <UserInitials name={user.name} />
                     </AvatarFallback>
                   </Avatar>
                   <span className="flex min-w-0 flex-1 flex-col text-start leading-tight">
-                    <span className="truncate font-medium">{user.name}</span>
+                    <span className="truncate font-medium">
+                      {displayName(user)}
+                    </span>
                     <span className="truncate text-xs text-muted-foreground">
-                      {user.email}
+                      {contactLine(user)}
                     </span>
                   </span>
                   <HugeiconsIcon icon={ArrowUpDownIcon} strokeWidth={2} />

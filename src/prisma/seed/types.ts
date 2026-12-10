@@ -81,6 +81,9 @@ type UserRole = "customer" | "admin";
 type User = {
   id: string;
   name: string;
+  /** `09XXXXXXXXX`: what the account signs in with. */
+  mobile: string;
+  /** Optional profile email. */
   email: string;
   role: UserRole;
   /** Plain-text demo password, hashed by Better Auth when seeding; `null` can't sign in. */

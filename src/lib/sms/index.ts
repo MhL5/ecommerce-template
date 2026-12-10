@@ -63,7 +63,18 @@ function generateVerificationCode(): string {
   return getSmsProvider().generateVerificationCode();
 }
 
-export { generateVerificationCode, getSmsProvider };
+/**
+ * The code every Verification Code is while the fake provider runs outside
+ * production (`SMS_FAKE_CODE`), else `null`. Unlike `getSmsProvider()`, it
+ * never creates a Kavenegar provider, so it can't throw on missing env vars.
+ */
+function getFixedVerificationCode(): string | null {
+  return serverEnv.SMS_PROVIDER === "fake"
+    ? getSmsProvider().fixedVerificationCode
+    : null;
+}
+
+export { generateVerificationCode, getFixedVerificationCode, getSmsProvider };
 export {
   assertCanRequestVerificationCode,
   VerificationCodeRateLimitError,

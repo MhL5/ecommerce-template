@@ -3,6 +3,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { AccountNav } from "@/features/account/components/AccountNav";
 import { useRequireAuth } from "@/features/auth/hooks/use-require-auth";
+import { hasDisplayName } from "@/features/auth/utils/identity";
 import type { ReactNode } from "react";
 
 /**
@@ -17,7 +18,9 @@ function AccountShell({ children }: { children: ReactNode }) {
       <header className="flex flex-col gap-1">
         {user ? (
           <h1 className="text-3xl font-semibold tracking-tight">
-            Hi, {user.name.split(" ")[0]}
+            {hasDisplayName(user)
+              ? `Hi, ${user.name.split(" ")[0]}`
+              : "Your account"}
           </h1>
         ) : (
           <Skeleton className="h-9 w-48" />

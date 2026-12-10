@@ -313,7 +313,10 @@ async function buildUsers() {
       id: user.id,
       name: user.name,
       email: user.email,
-      emailVerified: true,
+      // Email is a profile field only; it is never verified.
+      emailVerified: false,
+      phoneNumber: user.mobile,
+      phoneNumberVerified: true,
       role: user.role === "admin" ? "admin" : "user",
       createdAt,
       updatedAt: createdAt,

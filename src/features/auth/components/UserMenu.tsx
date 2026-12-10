@@ -13,9 +13,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Link } from "@/components/ui/link";
 import { toast } from "@/components/ui/toast";
+import { UserInitials } from "@/features/auth/components/UserInitials";
 import { useAuthActions } from "@/features/auth/hooks/use-auth-actions";
 import { useSession } from "@/features/auth/hooks/use-session";
-import { initials } from "@/features/auth/utils/initials";
+import { contactLine, displayName } from "@/features/auth/utils/user";
 import {
   DashboardSquare02Icon,
   Location01Icon,
@@ -55,13 +56,13 @@ function UserMenu() {
             variant="ghost"
             size="icon"
             className="rounded-full"
-            aria-label={`Account menu for ${user.name}`}
+            aria-label={`Account menu for ${displayName(user)}`}
           />
         }
       >
         <Avatar size="sm" className="size-7">
           <AvatarFallback className="bg-primary text-xs text-primary-foreground">
-            {initials(user.name)}
+            <UserInitials name={user.name} />
           </AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
@@ -69,9 +70,9 @@ function UserMenu() {
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex flex-col gap-0.5">
             <span className="truncate text-sm text-foreground">
-              {user.name}
+              {displayName(user)}
             </span>
-            <span className="truncate font-normal">{user.email}</span>
+            <span className="truncate font-normal">{contactLine(user)}</span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
