@@ -32,7 +32,7 @@ function ProductCard({
       <div className="relative aspect-square overflow-hidden bg-muted">
         <Img
           src={product.images[0] ?? ""}
-          alt={product.name}
+          alt={product.imageAlts?.[0] || product.name}
           fill
           priority={priority}
           sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"

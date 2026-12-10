@@ -16,6 +16,8 @@ const serverEnv = createEnv({
     NEXT_AWS_ACCESS_KEY_ID: z.string().min(1),
     NEXT_AWS_SECRET_ACCESS_KEY: z.string().min(1),
     NEXT_AWS_REGION: z.string().min(1),
+    /** Bucket that holds uploaded Product images. */
+    NEXT_AWS_BUCKET: z.string().min(1),
     // BetterAuth
     BETTER_AUTH_SECRET: z.string().min(32),
     BETTER_AUTH_API_KEY: z.string().min(1),

@@ -65,6 +65,7 @@ async function ProductDetail({ slug }: { slug: string }) {
         <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
           <ProductGallery
             images={product.images}
+            alts={product.imageAlts}
             name={product.name}
             soldOut={product.stock <= 0}
           />

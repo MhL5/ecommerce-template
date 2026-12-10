@@ -1,4 +1,8 @@
 import {
+  newProductImagesInput,
+  productImages,
+} from "@/features/admin/api/product-images";
+import {
   archiveProduct,
   createProduct,
   listAdminProducts,
@@ -193,7 +197,11 @@ const products = {
 
   create: adminProcedure
     .meta(openapi({ method: "POST", path: "/admin/products" }))
-    .input(productFields.superRefine(checkVariantSetup))
+    .input(
+      productFields
+        .extend({ images: newProductImagesInput.optional() })
+        .superRefine(checkVariantSetup),
+    )
     .handler(async ({ input, errors }) => {
       const product = await savingVariants(
         () => createProduct(input),
@@ -230,6 +238,8 @@ const products = {
       revalidateCatalog();
       return { ok: true };
     }),
+
+  images: productImages,
 };
 
 const orders = {

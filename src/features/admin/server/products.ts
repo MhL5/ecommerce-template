@@ -1,4 +1,8 @@
 import {
+  type NewProductImage,
+  newProductImages,
+} from "@/features/admin/server/product-images";
+import {
   type OptionInput,
   type VariantInput,
   adminProductInclude,
@@ -89,8 +93,13 @@ async function listAdminProducts() {
   return rows.map(toAdminProduct);
 }
 
-/** A new, live product with its Variants and the category's image. */
-async function createProduct(fields: ProductFields) {
+/**
+ * A new, live product with its Variants and the images uploaded for it (the
+ * first is the cover). Without images the shop shows a placeholder.
+ */
+async function createProduct(
+  fields: ProductFields & { images?: NewProductImage[] | undefined },
+) {
   return db.$transaction(async (tx) => {
     const category = await categoryBySlug(tx, fields.categoryId);
     if (!category) return null;
@@ -107,9 +116,9 @@ async function createProduct(fields: ProductFields) {
         featured: fields.featured,
         status: "active",
         publishedAt: now,
-        images: category.image
-          ? { create: { url: category.image, alt: fields.name } }
-          : undefined,
+        images: {
+          create: newProductImages(fields.images ?? [], fields.name),
+        },
       },
     });
     await saveVariants(tx, product.id, fields.options, fields.variants);
