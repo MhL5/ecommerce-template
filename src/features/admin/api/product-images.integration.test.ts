@@ -35,7 +35,7 @@ vi.mock("@/lib/s3-client", () => ({
 
 const context = { headers: new Headers(), source: "internal" as const };
 const images = adminRouter.products.images;
-const base = clientEnv.NEXT_PUBLIC_IMAGES_BASE_URL;
+const base = clientEnv.NEXT_PUBLIC_IMAGES_BASE_URL!;
 
 /** A key `presign` could have returned for the product (or a new one). */
 const keyFor = (productId: string | null) =>

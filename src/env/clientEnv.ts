@@ -15,7 +15,7 @@ const clientEnv = createEnv({
      * slash, e.g. `https://<endpoint>/<bucket>` or a CDN in front of it. An
      * uploaded image's URL is this plus `/<key>`.
      */
-    NEXT_PUBLIC_IMAGES_BASE_URL: urlSchema,
+    NEXT_PUBLIC_IMAGES_BASE_URL: urlSchema.optional(),
   },
   runtimeEnv: {
     NEXT_PUBLIC_FRONTEND_DOMAIN: process.env["NEXT_PUBLIC_FRONTEND_DOMAIN"],

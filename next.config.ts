@@ -17,7 +17,9 @@ const nextConfig: NextConfig = {
         pathname: "/photos/**",
       },
       // Product images uploaded in the admin (see src/lib/s3-client.ts).
-      new URL(`${clientEnv.NEXT_PUBLIC_IMAGES_BASE_URL}/**`),
+      ...(clientEnv.NEXT_PUBLIC_IMAGES_BASE_URL
+        ? [new URL(`${clientEnv.NEXT_PUBLIC_IMAGES_BASE_URL}/**`)]
+        : []),
     ],
   },
   turbopack: {

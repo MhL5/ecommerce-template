@@ -27,12 +27,19 @@ type ImageResult =
 
 /** Where the bucket serves `key` from. */
 function imageUrl(key: string) {
-  return `${clientEnv.NEXT_PUBLIC_IMAGES_BASE_URL}/${key}`;
+  const base = clientEnv.NEXT_PUBLIC_IMAGES_BASE_URL;
+  if (!base)
+    throw new Error(
+      "Image upload isn't configured: set NEXT_AWS_BUCKET and NEXT_PUBLIC_IMAGES_BASE_URL.",
+    );
+  return `${base}/${key}`;
 }
 
 /** The bucket key behind an uploaded image's URL; `null` for other hosts. */
 function imageKeyOf(url: string) {
-  const prefix = `${clientEnv.NEXT_PUBLIC_IMAGES_BASE_URL}/`;
+  const base = clientEnv.NEXT_PUBLIC_IMAGES_BASE_URL;
+  if (!base) return null;
+  const prefix = `${base}/`;
   return url.startsWith(prefix) ? url.slice(prefix.length) : null;
 }
 

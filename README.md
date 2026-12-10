@@ -97,7 +97,7 @@ In the admin product form (Images section) an Admin uploads, reorders and delete
 | `NEXT_AWS_BUCKET`             | Bucket the images go to                                                                              |
 | `NEXT_PUBLIC_IMAGES_BASE_URL` | Public URL that serves the bucket's objects, no trailing slash (e.g. `<endpoint>/<bucket>` or a CDN) |
 
-The bucket must allow public reads of the objects (or sit behind a CDN that serves them) and a CORS rule that lets the shop's origin `PUT` with a `Content-Type` header. `next.config.ts` adds `NEXT_PUBLIC_IMAGES_BASE_URL` to `images.remotePatterns`, so changing it needs a rebuild.
+Both are optional: until they are set, the admin can't upload images (the rest of the shop works). The bucket must allow public reads of the objects (or sit behind a CDN that serves them) and a CORS rule that lets the shop's origin `PUT` with a `Content-Type` header. `next.config.ts` adds `NEXT_PUBLIC_IMAGES_BASE_URL` to `images.remotePatterns`, so changing it needs a rebuild.
 
 ## SMS
 

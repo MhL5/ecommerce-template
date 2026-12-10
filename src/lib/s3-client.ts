@@ -46,6 +46,15 @@ type PresignUploadParams = {
  * Content type and length are signed, so the request must send exactly
  * `Content-Type: contentType` and a body of `contentLength` bytes.
  */
+/** The bucket for uploads; throws a clear error while it isn't configured. */
+function bucket() {
+  if (!serverEnv.NEXT_AWS_BUCKET)
+    throw new Error(
+      "Image upload isn't configured: set NEXT_AWS_BUCKET and NEXT_PUBLIC_IMAGES_BASE_URL.",
+    );
+  return serverEnv.NEXT_AWS_BUCKET;
+}
+
 async function presignUpload({
   key,
   contentType,
@@ -55,7 +64,7 @@ async function presignUpload({
   return getSignedUrl(
     s3(),
     new PutObjectCommand({
-      Bucket: serverEnv.NEXT_AWS_BUCKET,
+      Bucket: bucket(),
       Key: key,
       ContentType: contentType,
       ContentLength: contentLength,
@@ -68,9 +77,7 @@ async function presignUpload({
 }
 
 async function deleteObject(key: string) {
-  await s3().send(
-    new DeleteObjectCommand({ Bucket: serverEnv.NEXT_AWS_BUCKET, Key: key }),
-  );
+  await s3().send(new DeleteObjectCommand({ Bucket: bucket(), Key: key }));
 }
 
 export { deleteObject, presignUpload, s3 };
