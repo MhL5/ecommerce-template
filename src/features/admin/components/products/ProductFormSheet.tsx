@@ -32,6 +32,10 @@ import { TextField } from "@/components/ui/text-field";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { AttributesSection } from "@/features/admin/components/products/AttributesSection";
+import {
+  type ImageDraft,
+  ImagesSection,
+} from "@/features/admin/components/products/ImagesSection";
 import { OptionsSection } from "@/features/admin/components/products/OptionsSection";
 import { VariantsSection } from "@/features/admin/components/products/VariantsSection";
 import {
@@ -101,6 +105,10 @@ function ProductFormSheet({
   const editing = product !== null;
   const { createProduct, updateProduct } = useProductActions();
   const [saving, setSaving] = useState(false);
+  const [images, setImages] = useState<ImageDraft[]>(
+    () => product?.gallery ?? [],
+  );
+  const [imagesBusy, setImagesBusy] = useState(false);
   const categoryItems = useCategories().map((category) => ({
     value: category.id,
     label: category.name,
@@ -160,6 +168,9 @@ function ProductFormSheet({
           ...result.data,
           ...variants.data,
           ...attributeFields,
+          images: images.flatMap((image) =>
+            image.key ? [{ key: image.key, alt: image.alt }] : [],
+          ),
         });
         toast.add({
           type: "success",
@@ -249,6 +260,16 @@ function ProductFormSheet({
                   )}
                 </Field>
               </div>
+
+              <FieldSeparator>Images</FieldSeparator>
+
+              <ImagesSection
+                productId={product?.id ?? null}
+                productName={values.name}
+                images={images}
+                onChange={setImages}
+                onBusyChange={setImagesBusy}
+              />
 
               <FieldSeparator>Options</FieldSeparator>
 
@@ -364,7 +385,7 @@ function ProductFormSheet({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" disabled={saving || imagesBusy}>
               {saving ? "Saving…" : editing ? "Save changes" : "Create product"}
             </Button>
           </SheetFooter>

@@ -52,11 +52,16 @@ type AttributeValue = string | number | boolean | string[];
 
 type AttributeValueInput = { attributeId: string; value: AttributeValue };
 
+/** One image of a Product's gallery. */
+type AdminImage = { id: string; url: string; alt: string };
+
 /** A product as the shop shows it, plus what the admin form edits. */
 type AdminProduct = Product & {
   variantSetup: { options: AdminOption[]; variants: AdminVariant[] };
   /** Product-level Attribute values, in display order. */
   attributeValues: AttributeValueInput[];
+  /** The Product's images in shop order; the first is the cover. */
+  gallery: AdminImage[];
 };
 
 /** A category as the admin manages it (mirrors the `category` table). */
@@ -125,6 +130,7 @@ export type {
   AdminBrandInput,
   AdminCategory,
   AdminCategoryInput,
+  AdminImage,
   AdminOption,
   AdminProduct,
   AdminShippingMethod,

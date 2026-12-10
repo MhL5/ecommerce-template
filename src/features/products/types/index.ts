@@ -63,7 +63,10 @@ type Product = {
   /** Set together with `variants` when the product comes in options. */
   options?: ProductOption[];
   variants?: ProductVariant[];
+  /** Image URLs in gallery order; the first is the cover. May be empty. */
   images: string[];
+  /** Alt text for each of `images`, in the same order. */
+  imageAlts?: string[];
   tags: string[];
   featured: boolean;
   createdAt: string;

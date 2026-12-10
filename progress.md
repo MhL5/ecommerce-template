@@ -62,6 +62,10 @@ Server Components ──"use cache" queries ───────┘        │
 - Guest orders don't show up in "My orders" yet; linking them by verified
   mobile number is #8. (Linking by verified email was removed with email
   sign-in.)
+- A Product's cover image is its first image by `position`; there is no
+  cover column. Making an image the cover moves it to the front. Image
+  changes in the admin form save straight away on an existing product; on a
+  new one they are saved with it.
 - Catalogue filters and facets run in memory over the cached product list.
   Fine for a few hundred products; move to SQL if the catalogue grows a lot.
 - An Attribute that a live (not archived) Product uses can't be deleted, and
@@ -94,9 +98,11 @@ Server Components ──"use cache" queries ───────┘        │
 - [x] **Storefront: attributes.** The product page's Specifications tab shows
       them, and filterable ones are listing facets (checkboxes, or a range
       slider for numbers).
-- [ ] **Product image upload.** New products get their category's image.
-      `src/lib/s3-client.ts` exists but nothing uses it. Needs upload (presigned
-      URL), multiple images, ordering, alt text, and per-variant images.
+- [x] **Product image upload.** The product form uploads images straight to
+      the S3 bucket (presigned `PUT`), reorders and deletes them, sets alt text
+      and picks the cover (the first image). Products without images show a
+      placeholder. Per-variant images and cleaning up orphaned uploads (files
+      uploaded for a product that was never created) are not done.
 - [ ] **Transactional email.** Order confirmation, shipped, password reset,
       email verification. No email provider is wired up.
 

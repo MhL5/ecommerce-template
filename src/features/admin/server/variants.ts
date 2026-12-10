@@ -1,3 +1,4 @@
+import { toAdminImage } from "@/features/admin/server/product-images";
 import type { AdminProduct } from "@/features/admin/types";
 import { toAttributeValueInputs } from "@/features/admin/utils/attribute-values";
 import {
@@ -84,6 +85,7 @@ function toAdminProduct(row: AdminProductRow): AdminProduct {
       })),
     },
     attributeValues: toAttributeValueInputs(row.attributeValues),
+    gallery: row.images.map(toAdminImage),
   };
 }
 

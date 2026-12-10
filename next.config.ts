@@ -1,4 +1,4 @@
-import "@/env/clientEnv";
+import { clientEnv } from "@/env/clientEnv";
 import "@/env/serverEnv";
 import type { NextConfig } from "next";
 
@@ -9,13 +9,17 @@ const nextConfig: NextConfig = {
   typedRoutes: true,
   logging: { browserToTerminal: true },
   images: {
-    // Product and category photography is hotlinked from Pexels.
     remotePatterns: [
+      // Seeded product and category photography is hotlinked from Pexels.
       {
         protocol: "https",
         hostname: "images.pexels.com",
         pathname: "/photos/**",
       },
+      // Product images uploaded in the admin (see src/lib/s3-client.ts).
+      ...(clientEnv.NEXT_PUBLIC_IMAGES_BASE_URL
+        ? [new URL(`${clientEnv.NEXT_PUBLIC_IMAGES_BASE_URL}/**`)]
+        : []),
     ],
   },
   turbopack: {
