@@ -66,7 +66,7 @@ They're created by `pnpm db:seed`, and the login page has buttons that fill them
 - **Auth**: Better Auth (email + password, admin plugin for roles) at `/api/auth/*`; `useSession()` and `useAuthActions()` in `src/features/auth/hooks` wrap its client.
 - **Cart**: stored in the database, per user or per guest (httpOnly `cart_token` cookie). A guest cart is merged into the account's cart after sign-in.
 - **Checkout**: `checkout.placeOrder` re-prices the cart from the database, validates the discount code, takes stock and writes the order, items, status event, mock payment and redemption in one transaction. Card details never leave the browser; only the brand and last four digits are sent.
-- **Product images**: real photography hotlinked from [Pexels](https://www.pexels.com/license/) and mapped per slug in `src/features/products/api/data/product-images.ts`; category tiles do the same in `categories.ts`. `next.config.ts` allows the Pexels host in `images.remotePatterns`.
+- **Product images**: seeded products hotlink photography from [Pexels](https://www.pexels.com/license/), mapped per slug in `src/prisma/seed/data/product-images.ts`; category tiles do the same in `categories.ts`. Admins upload their own (see [Product image uploads](#product-image-uploads)). A product without images shows `public/placeholder.svg`.
 - **Variants**: a few products (Classic Organic Cotton Tee, Merino Crew Sweater, Trail Running Shoes) come in options such as Color and Size, like the `product_variant` table. Each variant has its own stock and SKU; `product.stock` is their sum. Cart lines and order items keep the variant, and the admin edits stock per variant. Other products have no options.
 
 ## Database
@@ -83,6 +83,21 @@ pnpm db:seed
 The client is generated into `src/prisma/generated/` (git-ignored; `pnpm install` and `pnpm build` regenerate it, or run `pnpm db:generate`). After editing the schema, run `pnpm db:migrate --name <slug>` to write a migration under `src/prisma/migrations/` and apply it to your dev database, or `pnpm db:push` to sync a throwaway database without a migration. Check constraints and the expression index on `product_attribute_value` can't be written in Prisma's schema language, so they live only in migration SQL; each is noted on its model.
 
 `progress.md` records the migration from mock data to the backend: decisions, checklist and log.
+
+## Product image uploads
+
+In the admin product form (Images section) an Admin uploads, reorders and deletes a Product's images, sets alt text and picks the cover (the first image, shown on cards and first in the gallery). The browser uploads each file straight to an S3-compatible bucket: `admin.products.images.presign` returns a presigned `PUT` URL for a server-made key (`products/<productId>/<uuid>.<ext>`, or `products/new/…` while the product is being created), signed for one JPEG, PNG, WebP or AVIF file of up to 5 MB, and `admin.products.images.add` records it. Deleting an image deletes its row, then tries to delete the object (a failure is logged; the object is left behind). `src/lib/s3-client.ts` holds the S3 client.
+
+| Variable                      | What it does                                                                                         |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `NEXT_AWS_ENDPOINT_URL_S3`    | S3 endpoint, e.g. `https://s3.eu-central-1.amazonaws.com` or another S3-compatible service           |
+| `NEXT_AWS_REGION`             | Bucket region                                                                                        |
+| `NEXT_AWS_ACCESS_KEY_ID`      | Access key with `s3:PutObject` and `s3:DeleteObject` on the bucket                                   |
+| `NEXT_AWS_SECRET_ACCESS_KEY`  | Its secret                                                                                           |
+| `NEXT_AWS_BUCKET`             | Bucket the images go to                                                                              |
+| `NEXT_PUBLIC_IMAGES_BASE_URL` | Public URL that serves the bucket's objects, no trailing slash (e.g. `<endpoint>/<bucket>` or a CDN) |
+
+The bucket must allow public reads of the objects (or sit behind a CDN that serves them) and a CORS rule that lets the shop's origin `PUT` with a `Content-Type` header. `next.config.ts` adds `NEXT_PUBLIC_IMAGES_BASE_URL` to `images.remotePatterns`, so changing it needs a rebuild.
 
 ## SMS
 
