@@ -17,9 +17,9 @@ const RETENTION_MS = 24 * 60 * 60 * 1000;
  * hour) and, if allowed, records the request. Call it right before sending a
  * code.
  *
- * Requests for the same mobile number are serialised with a Postgres advisory
- * lock, so concurrent calls on different server instances can't both slip
- * through.
+ * Requests for the same mobile number, and from the same IP, are serialised
+ * with Postgres advisory locks, so concurrent calls on different server
+ * instances can't both slip through.
  *
  * @param ip The client IP, or `null` when unknown (the IP limit is skipped).
  * @throws {VerificationCodeRateLimitError} with `retryAt` / `retryAfterSeconds`.
@@ -39,8 +39,13 @@ async function assertCanRequestVerificationCode({
   const since = new Date(now.getTime() - VERIFICATION_CODE_HISTORY_MS);
 
   const decision = await db.$transaction(async (tx) => {
-    // Held until the transaction ends.
+    // Held until the transaction ends. Always mobile first, then IP, so two
+    // requests can't each hold the lock the other waits for. The IP lock uses
+    // the two-key form, a separate key space, so it never collides with a
+    // mobile lock.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`sms_code_request:${normalized}`}))`;
+    if (ip)
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('sms_code_request_ip'), hashtext(${ip}))`;
 
     const mobileRows = await tx.smsCodeRequest.findMany({
       where: { mobile: normalized, createdAt: { gt: since } },

@@ -11,6 +11,8 @@ import {
 import { Link } from "@/components/ui/link";
 import { useAuthActions } from "@/features/auth/hooks/use-auth-actions";
 import type { PublicUser } from "@/features/auth/types";
+import { hasDisplayName } from "@/features/auth/utils/identity";
+import { contactLine, displayName } from "@/features/auth/utils/user";
 import type { Route } from "next";
 
 /** Shown on /login and /register when someone is already signed in. */
@@ -27,7 +29,9 @@ function SignedInNotice({
       <CardHeader>
         <CardTitle>You’re already signed in</CardTitle>
         <CardDescription>
-          Signed in as {user.name} ({user.email}).
+          Signed in as {displayName(user)}
+          {hasDisplayName(user) && user.mobile ? ` (${contactLine(user)})` : ""}
+          .
         </CardDescription>
       </CardHeader>
       <CardFooter className="gap-3">

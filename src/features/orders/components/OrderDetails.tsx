@@ -4,7 +4,7 @@ import { Separator } from "@/components/ui/separator";
 import { AddressLines } from "@/features/addresses/components/AddressLines";
 import { OrderTotals } from "@/features/cart/components/OrderTotals";
 import { OrderTimeline } from "@/features/orders/components/OrderTimeline";
-import type { Order } from "@/features/orders/types";
+import type { Order, OrderPaymentStatus } from "@/features/orders/types";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
@@ -25,6 +25,13 @@ function InfoBlock({
     </div>
   );
 }
+
+const paymentLabels: Record<OrderPaymentStatus, string> = {
+  pending: "Awaiting payment",
+  paid: "Paid online",
+  failed: "Payment failed",
+  refunded: "Refunded",
+};
 
 /** Items, totals, address, delivery and payment for one order. */
 function OrderDetails({
@@ -94,11 +101,18 @@ function OrderDetails({
           </InfoBlock>
           <InfoBlock title="Payment">
             <span className="block">
-              {order.payment.brand} ending in {order.payment.last4}
+              {paymentLabels[order.payment.status]}
             </span>
-            <span className="block text-xs text-muted-foreground">
-              Test payment — nothing was charged.
-            </span>
+            {order.payment.last4 && (
+              <span className="block text-xs text-muted-foreground">
+                Card ending in {order.payment.last4}
+              </span>
+            )}
+            {order.payment.transactionId && (
+              <span className="block text-xs text-muted-foreground">
+                Reference {order.payment.transactionId}
+              </span>
+            )}
           </InfoBlock>
         </div>
         <OrderTotals

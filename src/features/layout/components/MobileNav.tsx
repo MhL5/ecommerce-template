@@ -15,17 +15,19 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
+import { UserInitials } from "@/features/auth/components/UserInitials";
 import { useAuthActions } from "@/features/auth/hooks/use-auth-actions";
 import { useSession } from "@/features/auth/hooks/use-session";
-import { initials } from "@/features/auth/utils/initials";
+import { contactLine, displayName } from "@/features/auth/utils/user";
 import { HeaderSearch } from "@/features/layout/components/HeaderSearch";
-import { SITE_NAME, SITE_TAGLINE, mainNav } from "@/features/layout/config";
+import {
+  type NavLink,
+  SITE_NAME,
+  SITE_TAGLINE,
+} from "@/features/layout/config";
 import { Menu01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import type { Route } from "next";
 import { useState } from "react";
-
-type NavLink = { label: string; href: Route };
 
 const shopperLinks: NavLink[] = [
   { label: "Cart", href: "/cart" },
@@ -61,7 +63,8 @@ function NavLinks({ label, links }: { label: string; links: NavLink[] }) {
   );
 }
 
-function MobileNav() {
+/** `links` is the main navigation, built on the server from the categories. */
+function MobileNav({ links }: { links: NavLink[] }) {
   const [open, setOpen] = useState(false);
   const { user, hydrated, isAdmin } = useSession();
   const { logout } = useAuthActions();
@@ -90,7 +93,7 @@ function MobileNav() {
           <div onSubmit={() => setOpen(false)}>
             <HeaderSearch />
           </div>
-          <NavLinks label="Shop" links={mainNav} />
+          <NavLinks label="Shop" links={links} />
           <Separator />
           <NavLinks label="Your items" links={shopperLinks} />
           {user && (
@@ -115,15 +118,15 @@ function MobileNav() {
             <div className="flex items-center gap-3">
               <Avatar>
                 <AvatarFallback className="bg-primary text-xs text-primary-foreground">
-                  {initials(user.name)}
+                  <UserInitials name={user.name} />
                 </AvatarFallback>
               </Avatar>
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-sm font-medium">
-                  {user.name}
+                  {displayName(user)}
                 </span>
                 <span className="truncate text-xs text-muted-foreground">
-                  {user.email}
+                  {contactLine(user)}
                 </span>
               </div>
               <Button

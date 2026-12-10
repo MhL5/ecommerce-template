@@ -6,7 +6,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import type { getInventoryStats } from "@/features/admin/utils/stats";
-import { formatPrice } from "@/lib/format";
+import { formatNumber, formatPrice } from "@/lib/format";
 
 type Stats = ReturnType<typeof getInventoryStats>;
 
@@ -37,22 +37,22 @@ function AdminStats({ stats }: { stats: Stats }) {
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <StatCard
         label="Products"
-        value={String(stats.total)}
+        value={formatNumber(stats.total)}
         footnote={`${stats.onSale} currently on sale`}
       />
       <StatCard
         label="Inventory value"
         value={formatPrice(stats.inventoryValue)}
-        footnote={`${stats.units.toLocaleString("en-US")} units at retail price`}
+        footnote={`${formatNumber(stats.units)} units at retail price`}
       />
       <StatCard
         label="Low stock"
-        value={String(stats.lowStock)}
+        value={formatNumber(stats.lowStock)}
         footnote="10 or fewer units left"
       />
       <StatCard
         label="Out of stock"
-        value={String(stats.outOfStock)}
+        value={formatNumber(stats.outOfStock)}
         footnote="Hidden from “In stock only”"
       />
     </div>

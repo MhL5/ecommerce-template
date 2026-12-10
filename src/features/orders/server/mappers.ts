@@ -1,6 +1,12 @@
-import type { Order, OrderAddress, OrderStatus } from "@/features/orders/types";
+import type {
+  Order,
+  OrderAddress,
+  OrderPaymentStatus,
+  OrderStatus,
+} from "@/features/orders/types";
 import type {
   OrderStatus as DbOrderStatus,
+  PaymentStatus as DbPaymentStatus,
   Prisma,
 } from "@/prisma/generated/client";
 
@@ -8,15 +14,21 @@ import type {
 const orderInclude = {
   items: { orderBy: { createdAt: "asc" } },
   statusEvents: { orderBy: { createdAt: "asc" } },
-  payments: { orderBy: { createdAt: "asc" }, take: 1 },
+  // The latest payment attempt.
+  payments: { orderBy: { createdAt: "desc" }, take: 1 },
 } satisfies Prisma.OrderInclude;
 
 type OrderRow = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
 
 /** Folds the database statuses the shop doesn't use into ones it does. */
 function toStatus(status: DbOrderStatus): OrderStatus {
-  if (status === "pending") return "processing";
   if (status === "refunded") return "cancelled";
+  return status;
+}
+
+function toPaymentStatus(status: DbPaymentStatus): OrderPaymentStatus {
+  if (status === "authorized") return "pending";
+  if (status === "partially_refunded") return "refunded";
   return status;
 }
 
@@ -76,12 +88,20 @@ function toOrder(row: OrderRow): Order {
       total: row.total,
     },
     payment: {
-      brand: payment?.cardBrand ?? "Card",
-      last4: payment?.cardLast4 ?? "",
+      status: toPaymentStatus(payment?.status ?? row.paymentStatus),
+      ...(payment?.cardLast4 ? { last4: payment.cardLast4 } : {}),
+      ...(payment?.transactionId
+        ? { transactionId: payment.transactionId }
+        : {}),
     },
-    // The first event is the order being placed; the timeline starts there.
+    // The first event is the order being placed (`pending`; `processing` on
+    // older orders); the timeline starts there.
     statusHistory: row.statusEvents
-      .filter((event, index) => index > 0 || event.status !== "processing")
+      .filter(
+        (event, index) =>
+          index > 0 ||
+          (event.status !== "pending" && event.status !== "processing"),
+      )
       .map((event) => ({
         status: toStatus(event.status),
         at: event.createdAt.toISOString(),

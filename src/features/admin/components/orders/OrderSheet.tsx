@@ -30,9 +30,13 @@ import {
   OrderStatusBadge,
 } from "@/features/orders/components/OrderStatusBadge";
 import { useSetOrderStatus } from "@/features/orders/hooks/use-orders";
-import type { Order, OrderStatus } from "@/features/orders/types";
+import type {
+  ManualOrderStatus,
+  Order,
+  OrderStatus,
+} from "@/features/orders/types";
 import { STATUS_FLOW } from "@/features/orders/utils/status";
-import { formatDate } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { useState } from "react";
 
 const actionLabels: Partial<Record<OrderStatus, string>> = {
@@ -94,7 +98,7 @@ function OrderSheet({
   const { setOrderStatus, isPending } = useSetOrderStatus();
 
   /** Moves the order on; cancelling also restocks its items (server-side). */
-  async function moveTo(target: Order, next: OrderStatus) {
+  async function moveTo(target: Order, next: ManualOrderStatus) {
     try {
       await setOrderStatus(target.id, next);
       toast.add(
@@ -124,7 +128,7 @@ function OrderSheet({
                 <OrderStatusBadge status={order.status} />
               </div>
               <SheetDescription>
-                Placed {formatDate(order.createdAt)} by{" "}
+                Placed {formatDateTime(order.createdAt)} by{" "}
                 {order.shippingAddress.recipientName} ({order.email})
                 {order.userId ? "" : " · guest checkout"}
               </SheetDescription>
@@ -145,7 +149,9 @@ function OrderSheet({
             <SheetFooter className="flex-row flex-wrap justify-end border-t">
               {STATUS_FLOW[order.status].length === 0 ? (
                 <p className="me-auto self-center text-sm text-muted-foreground">
-                  {ORDER_STATUS_LABELS[order.status]} — nothing left to do.
+                  {order.status === "pending"
+                    ? "Waiting for the customer’s payment."
+                    : `${ORDER_STATUS_LABELS[order.status]} — nothing left to do.`}
                 </p>
               ) : (
                 STATUS_FLOW[order.status].map((next) =>

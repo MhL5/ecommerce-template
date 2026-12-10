@@ -28,7 +28,10 @@ Server Components ──"use cache" queries ───────┘        │
 - **Personal data** (cart, wishlist, orders, addresses, own review) is fetched
   on the client with `orpc.*.queryOptions()` and changed with mutations that
   invalidate the matching query keys.
-- **Auth**: Better Auth email + password. Roles are Better Auth admin-plugin
+- **Auth**: Better Auth `phoneNumber` plugin: sign-in/sign-up by mobile
+  number + Verification Code, or mobile number + optional password. No
+  email/password sign-in; email is an optional profile field (placeholder
+  `<mobile>@mobile.invalid` when empty). Roles are Better Auth admin-plugin
   roles (`admin` / `user`, shown as `admin` / `customer` in the UI).
 - **Cart**: one `cart` row per signed-in user, or per guest via an httpOnly
   `cart_token` cookie. The guest cart merges into the user's cart on first read
@@ -45,18 +48,20 @@ Server Components ──"use cache" queries ───────┘        │
 
 - Wishlist needs an account; signed-out visitors who press the heart are sent
   to sign in.
-- New orders start as `processing` with a `paid` mock payment. The DB's
-  `pending` and `refunded` statuses are not produced by the app yet.
+- New orders start as `pending` (Pending Payment) with a pending Payment row;
+  the payment callback moves them to `processing` once the gateway verifies
+  the payment. The DB's `refunded` status is not produced by the app yet.
 - Deleting a product in the admin archives it (`status = archived`): it leaves
   the shop, carts and wishlists, while old orders keep their snapshot.
 - Seeded `rating_average` / `review_count` stand for more reviews than exist as
   rows, so publishing / unpublishing a review adjusts them incrementally.
-- Checkout never sends the card number or CVC to the server; only brand + last
-  four.
+- Card details are only entered on the payment gateway (Zarinpal, or the
+  in-app fake gateway in development), never in the shop.
 - Discount codes are checked one at a time (`checkout.validateDiscount`, rate
   limited), never listed.
-- Guest orders show up in "My orders" only when the account's email is
-  verified.
+- Guest orders don't show up in "My orders" yet; linking them by verified
+  mobile number is #8. (Linking by verified email was removed with email
+  sign-in.)
 - Catalogue filters and facets run in memory over the cached product list.
   Fine for a few hundred products; move to SQL if the catalogue grows a lot.
 - An Attribute that a live (not archived) Product uses can't be deleted, and
@@ -74,10 +79,9 @@ Server Components ──"use cache" queries ───────┘        │
 
 ### Blocks selling
 
-- [ ] **Real payments.** `place-order.ts` marks every order `paid` with provider
-      `mock`, and `PaymentFields.tsx` is a test-card form. Needs a gateway
-      (e.g. Stripe), a webhook, a `pending` → `paid` / `failed` order flow, and
-      refunds. Decide gateway, currency and countries first.
+- [x] **Real payments.** `PaymentProvider` with a fake gateway and Zarinpal
+      (`src/lib/payments`, #6). Still to do: cancel + restock unpaid orders
+      after a failed payment or 30 minutes (#7), and refunds.
 - [x] **Admin: options and variants.** The product form edits Options and
       their values; every combination is a Variant with its own SKU, price,
       compare-at price and stock, and can be switched off. Changing Options
@@ -104,7 +108,6 @@ Server Components ──"use cache" queries ───────┘        │
       rates). Prices include VAT, so there is no tax line.
 - [ ] Tests for checkout (stock taking, discount limits, totals) and the
       payment flow. Only `absoluteUrl.test.ts` exists.
-- [ ] Remove "Test mode" copy from checkout once payments are real.
 - [ ] Legal pages (terms, privacy, returns) and cookie consent.
 - [ ] Production setup: env vars, `pnpm db:deploy` on release, backups, domain,
       monitoring.

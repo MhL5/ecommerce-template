@@ -26,8 +26,8 @@ Then open http://localhost:3000. Use `pnpm build` for a production build, `pnpm 
 | `/cart`                       | Line items, quantity changes, totals, free-shipping progress. There's also a mini cart in the header, and every product card has a quick-add button                                                                                                                 |
 | `/checkout`                   | Contact, address (signed-in shoppers can pick a saved address or save a new one), delivery, discount code and test-card payment, validated with zod                                                                                                                 |
 | `/checkout/success?order=…`   | Order confirmation                                                                                                                                                                                                                                                  |
-| `/login`, `/register`         | Better Auth email + password                                                                                                                                                                                                                                        |
-| `/account`, `/account/orders` | Profile (edit name, change password), stats and order history with a status timeline; processing orders can be cancelled                                                                                                                                            |
+| `/login`, `/register`         | Sign-in and sign-up by mobile number with a Verification Code (new numbers become Customers), or mobile number + optional password; password reset by Verification Code                                                                                             |
+| `/account`, `/account/orders` | Profile (edit name and optional email, set or change the optional password), stats and order history with a status timeline; processing orders can be cancelled                                                                                                     |
 | `/account/addresses`          | Address book: add, edit, delete, pick the default used at checkout                                                                                                                                                                                                  |
 
 ### Admin panel (`/admin`, admin account only)
@@ -46,12 +46,12 @@ Admin changes show up in the shop straight away (the cached catalogue is revalid
 
 ### Demo accounts and codes
 
-| Role     | Email                  | Password    |
-| -------- | ---------------------- | ----------- |
-| Customer | `demo@northstar.test`  | `demo1234`  |
-| Admin    | `admin@northstar.test` | `admin1234` |
+| Role     | Mobile number | Password    |
+| -------- | ------------- | ----------- |
+| Customer | `09121111111` | `demo1234`  |
+| Admin    | `09120000000` | `admin1234` |
 
-They're created by `pnpm db:seed`, and the login page has buttons that fill them in. At checkout, use the test card `4242 4242 4242 4242` with any future expiry and any CVC (the "Use test card" button fills it in). Discount codes (the admin can change these under Discounts):
+They're created by `pnpm db:seed`. In development the fake SMS provider makes every Verification Code `11111` (`SMS_FAKE_CODE`), so you can sign in as them, or as any seeded shopper or new number, with that code; the login page's demo buttons do it in one click. The passwords work everywhere, including a production build, where the demo buttons are hidden and codes are random (read them from the server log). At checkout, use the test card `4242 4242 4242 4242` with any future expiry and any CVC (the "Use test card" button fills it in). Discount codes (the admin can change these under Discounts):
 
 | Code        | Effect                                              |
 | ----------- | --------------------------------------------------- |
@@ -64,7 +64,7 @@ They're created by `pnpm db:seed`, and the login page has buttons that fill them
 - **Feature folders**: `src/features/<feature>/{api,components,hooks,types,utils}` for `products`, `cart`, `checkout`, `orders`, `auth`, `account`, `addresses`, `reviews`, `wishlist`, `admin`, `home` and `layout`. Route files in `src/app` stay thin, and the shared shadcn components live in `src/components/ui`. Shop pages sit in the `src/app/(shop)` route group (header and footer); the admin has its own sidebar layout in `src/app/admin`.
 - **API**: oRPC procedures live next to their feature in `src/features/<feature>/api/router.ts` and are merged in `src/lib/orpc/router.ts`. The browser calls them over `/rpc` through TanStack Query (`orpc.*.queryOptions()` / `mutationOptions()` in each feature's `hooks/`); the same procedures are served as REST under `/api` with an OpenAPI reference at `/api`. `publicProcedure`, `authedProcedure` and `adminProcedure` in `src/lib/orpc/base.ts` read the Better Auth session.
 - **Server code**: database access and mapping to the UI's types sit in `src/features/<feature>/server/`. Public catalogue reads (`products/server/queries.ts`) use `"use cache"` with the `catalog` tag; product edits, review moderation and stock changes call `revalidateCatalog()`. Server components call those queries directly; everything personal (cart, wishlist, orders, addresses) is fetched on the client.
-- **Auth**: Better Auth (email + password, admin plugin for roles) at `/api/auth/*`; `useSession()` and `useAuthActions()` in `src/features/auth/hooks` wrap its client.
+- **Auth**: Better Auth at `/api/auth/*` with the `phoneNumber` plugin (accounts are identified by mobile number; ADR 0002) and the admin plugin for roles. Email/password sign-in is off; email is an optional profile field, and accounts without one store a placeholder `<mobile>@mobile.invalid` that is never shown or emailed (`src/features/auth/utils/identity.ts`). `src/features/auth/server/mobile-identity-plugin.ts` normalises mobile numbers and applies the Verification Code rate limits before any code is sent. `useSession()` and `useAuthActions()` in `src/features/auth/hooks` wrap its client.
 - **Cart**: stored in the database, per user or per guest (httpOnly `cart_token` cookie). A guest cart is merged into the account's cart after sign-in.
 - **Checkout**: `checkout.placeOrder` re-prices the cart from the database, validates the discount code, takes stock and writes the order, items, status event, mock payment and redemption in one transaction. Card details never leave the browser; only the brand and last four digits are sent.
 - **Product images**: real photography hotlinked from [Pexels](https://www.pexels.com/license/) and mapped per slug in `src/features/products/api/data/product-images.ts`; category tiles do the same in `categories.ts`. `next.config.ts` allows the Pexels host in `images.remotePatterns`.
@@ -79,7 +79,7 @@ pnpm db:deploy
 pnpm db:seed
 ```
 
-`pnpm db:seed` (`src/prisma/seed/`) turns the demo data in `src/prisma/seed/data/` into rows: categories, brands, the 36 products with their variants, images and spec attributes, reviews, discount codes, shipping methods, users and the ~40 seeded orders (with items, payments and status history). Ids are deterministic, so seeding again gives the same ids. It refuses to run if the database already has products; `pnpm db:seed --reset` truncates every table first. The two demo accounts get Better Auth credential accounts with hashed passwords; the background shoppers have no password.
+`pnpm db:seed` (`src/prisma/seed/`) turns the demo data in `src/prisma/seed/data/` into rows: categories, brands, the 36 products with their variants, images and spec attributes, reviews, discount codes, shipping methods, users and the ~40 seeded orders (with items, payments and status history). Ids are deterministic, so seeding again gives the same ids. It refuses to run if the database already has products; `pnpm db:seed --reset` truncates every table first. Every seeded user has a mobile number. The two demo accounts get Better Auth credential accounts with hashed passwords; the background shoppers have no password.
 
 The client is generated into `src/prisma/generated/` (git-ignored; `pnpm install` and `pnpm build` regenerate it, or run `pnpm db:generate`). After editing the schema, run `pnpm db:migrate --name <slug>` to write a migration under `src/prisma/migrations/` and apply it to your dev database, or `pnpm db:push` to sync a throwaway database without a migration. Check constraints and the expression index on `product_attribute_value` can't be written in Prisma's schema language, so they live only in migration SQL; each is noted on its model.
 
@@ -93,9 +93,23 @@ The client is generated into `src/prisma/generated/` (git-ignored; `pnpm install
 | -------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------- |
 | `SMS_PROVIDER`                         | `fake`  | `fake` writes every message to the server console; `kavenegar` sends real SMS                                  |
 | `SMS_FAKE_CODE`                        | `11111` | With the fake provider outside production, every Verification Code is this. In production the codes are random |
+| `SMS_ALLOW_FAKE_IN_PRODUCTION`         | `false` | In production the fake provider throws unless this is `true`; it then logs masked lines (no code)              |
 | `KAVENEGAR_API_KEY`                    |         | Kavenegar API key. Required with `SMS_PROVIDER=kavenegar`                                                      |
 | `KAVENEGAR_TEMPLATE_VERIFICATION_CODE` |         | Verify Lookup template for Verification Codes (`%token` = the code)                                            |
 | `KAVENEGAR_TEMPLATE_ORDER_CONFIRMED`   |         | Template for order confirmation (`%token` = order number)                                                      |
 | `KAVENEGAR_TEMPLATE_ORDER_SHIPPED`     |         | Template for shipped orders (`%token` = order number, `%token2` = Tracking Code)                               |
 
-Create the templates in the Kavenegar panel; `getSmsProvider()` throws on first use if any `KAVENEGAR_*` var is missing. Verification Code requests are limited to 1 per mobile number per 2 minutes, 5 per mobile number per hour and 10 per IP per hour (`assertCanRequestVerificationCode`, counted in the `sms_code_request` table so the limits hold across server instances).
+Create the templates in the Kavenegar panel; `getSmsProvider()` throws on first use if any `KAVENEGAR_*` var is missing. Verification Code requests are limited to 1 per mobile number per 2 minutes, 5 per mobile number per hour and 10 per IP per hour (`assertCanRequestVerificationCode`, counted in the `sms_code_request` table so the limits hold across server instances). Sign-in, sign-up and password reset check them before sending a code and tell the shopper how long to wait.
+
+## Payments
+
+`src/lib/payments` (server only) takes payments through a `PaymentProvider` chosen by env vars (validated in `src/env/serverEnv.ts`). Placing an order creates it as Pending Payment with a pending Payment row and sends the buyer to the gateway; the gateway sends them back to `/api/payments/callback`, which verifies the payment server-side and moves the Order to Processing.
+
+| Variable                           | Default | What it does                                                                                                        |
+| ---------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| `PAYMENT_PROVIDER`                 | `fake`  | `fake` sends the buyer to an in-app test gateway (`/checkout/fake-gateway`, Pay / Fail buttons); `zarinpal` is real |
+| `ZARINPAL_MERCHANT_ID`             |         | Zarinpal merchant id. Required with `PAYMENT_PROVIDER=zarinpal`                                                     |
+| `PAYMENT_ALLOW_FAKE_IN_PRODUCTION` | `false` | `true` lets a production build use the fake gateway (demo stores only)                                              |
+| `ZARINPAL_SANDBOX`                 | `false` | `true` uses `sandbox.zarinpal.com` (no real money)                                                                  |
+
+Amounts are integer Toman everywhere; the Zarinpal adapter converts to Rial (×10). The fake gateway page returns 404 unless `PAYMENT_PROVIDER=fake`. In production (`NODE_ENV=production`) the fake gateway is refused: checkout fails with a clear error unless you set `PAYMENT_PROVIDER=zarinpal`, or `PAYMENT_ALLOW_FAKE_IN_PRODUCTION=true` for a demo store where nobody pays for real.

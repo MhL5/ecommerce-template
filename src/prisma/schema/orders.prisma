@@ -138,10 +138,14 @@ model Payment {
   id                String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   orderId           String        @map("order_id") @db.Uuid
   order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  /// e.g. "mock", "stripe".
+  /// `fake` or `zarinpal` (`mock` on seeded orders).
   provider          String
-  /// The provider's id for this payment (charge / intent id).
+  /// The provider's id for this payment (Zarinpal: `authority`). Unique per
+  /// provider, so a repeated callback finds the same row and can't pay twice.
   providerReference String?       @map("provider_reference")
+  /// The gateway's reference for a verified payment, shown to the buyer
+  /// (Zarinpal: `ref_id`).
+  transactionId     String?       @map("transaction_id")
   status            PaymentStatus @default(pending)
   /// Amount in Toman.
   amount            Int
@@ -154,7 +158,7 @@ model Payment {
   updatedAt         DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@index([orderId], map: "payment_order_id_idx")
-  @@index([provider, providerReference], map: "payment_provider_reference_idx")
+  @@unique([provider, providerReference], map: "payment_provider_reference_uq")
   @@map("payment")
 }
 

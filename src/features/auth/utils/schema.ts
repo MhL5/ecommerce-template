@@ -1,10 +1,32 @@
+import { normalizeIranMobile, toLatinDigits } from "@/lib/iran";
 import { z } from "zod";
 
-const email = z
+/** Any form `normalizeIranMobile` accepts, normalised to `09XXXXXXXXX`. */
+const mobile = z
   .string()
   .trim()
-  .min(1, { error: "Email is required" })
-  .pipe(z.email({ error: "Enter a valid email address" }));
+  .min(1, { error: "Mobile number is required" })
+  .transform((value, ctx) => {
+    const normalized = normalizeIranMobile(value);
+    if (normalized) return normalized;
+    ctx.issues.push({
+      code: "custom",
+      message: "Enter a mobile number like 0912 345 6789",
+      input: value,
+    });
+    return z.NEVER;
+  });
+
+/** The digits of a Verification Code (Persian digits are accepted). */
+const verificationCode = z
+  .string()
+  .transform((value) => toLatinDigits(value).replace(/\s/g, ""))
+  .pipe(
+    z
+      .string()
+      .min(1, { error: "Enter the code we sent you" })
+      .regex(/^\d{4,8}$/, { error: "Enter the code we sent you" }),
+  );
 
 const newPassword = z
   .string()
@@ -12,17 +34,30 @@ const newPassword = z
   .regex(/[A-Za-z]/, { error: "Include at least one letter" })
   .regex(/\d/, { error: "Include at least one number" });
 
-const loginSchema = z.object({
-  email,
+const mobileSchema = z.object({ mobile });
+
+const verificationCodeSchema = z.object({ code: verificationCode });
+
+const passwordSignInSchema = z.object({
+  mobile,
   password: z.string().min(1, { error: "Password is required" }),
 });
 
-const registerSchema = z
+const setPasswordSchema = z
   .object({
-    name: z.string().trim().min(2, { error: "Enter your full name" }),
-    email,
     password: newPassword,
     confirmPassword: z.string().min(1, { error: "Confirm your password" }),
+  })
+  .refine((values) => values.password === values.confirmPassword, {
+    path: ["confirmPassword"],
+    error: "Passwords don’t match",
+  });
+
+const resetPasswordSchema = z
+  .object({
+    code: verificationCode,
+    password: newPassword,
+    confirmPassword: z.string().min(1, { error: "Confirm your new password" }),
   })
   .refine((values) => values.password === values.confirmPassword, {
     path: ["confirmPassword"],
@@ -46,18 +81,33 @@ const changePasswordSchema = z
     error: "Choose a password you haven’t used here",
   });
 
+/** Name and optional email; an empty email means "no email". */
+const profileSchema = z.object({
+  name: z.string().trim().min(2, { error: "Enter your full name" }).max(100),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(
+      z.union([
+        z.literal(""),
+        z.email({ error: "Enter a valid email address" }),
+      ]),
+    ),
+});
+
 type FieldErrors<T> = Partial<Record<keyof T, string>>;
 
 /** First message per field from a zod parse, or `null` when valid. */
-function fieldErrors<T extends Record<string, unknown>>(
-  schema: z.ZodType<T>,
+function fieldErrors<S extends z.ZodType>(
+  schema: S,
   values: Record<string, unknown>,
-): FieldErrors<T> | null {
+): FieldErrors<z.input<S>> | null {
   const result = schema.safeParse(values);
   if (result.success) return null;
-  const errors: FieldErrors<T> = {};
+  const errors: FieldErrors<z.input<S>> = {};
   for (const issue of result.error.issues) {
-    const key = issue.path[0] as keyof T | undefined;
+    const key = issue.path[0] as keyof z.input<S> | undefined;
     if (key !== undefined && !errors[key]) errors[key] = issue.message;
   }
   return errors;
@@ -66,7 +116,11 @@ function fieldErrors<T extends Record<string, unknown>>(
 export {
   changePasswordSchema,
   fieldErrors,
-  loginSchema,
-  registerSchema,
+  mobileSchema,
+  passwordSignInSchema,
+  profileSchema,
+  resetPasswordSchema,
+  setPasswordSchema,
+  verificationCodeSchema,
   type FieldErrors,
 };

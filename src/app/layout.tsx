@@ -5,10 +5,13 @@ import { cn } from "@/lib/utils";
 import Providers from "@/providers";
 import "@/styles/globals.css";
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Vazirmatn } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
+const vazirmatn = Vazirmatn({
+  subsets: ["arabic", "latin"],
+  variable: "--font-sans",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(clientEnv.NEXT_PUBLIC_FRONTEND_DOMAIN),
@@ -28,9 +31,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       data-scroll-behavior="smooth"
-      lang="en"
+      lang="fa"
       suppressHydrationWarning
-      className={cn("h-full", "antialiased", "font-sans", inter.variable)}
+      className={cn("h-full", "antialiased", "font-sans", vazirmatn.variable)}
     >
       <body className="flex min-h-full flex-col">
         <NextTopLoader

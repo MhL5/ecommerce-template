@@ -120,9 +120,18 @@ function createKavenegarSmsProvider({
     const data = (await response
       .json()
       .catch(() => null)) as KavenegarResponse | null;
-    const status = data?.return?.status ?? response.status;
-    if (response.ok && status === 200) return;
+    // Only a parsed body with `return.status` 200 means sent: an HTTP 200 with
+    // an HTML or empty body (a proxy or captive page) is a failure.
+    const bodyStatus = data?.return?.status;
+    if (response.ok && bodyStatus === 200) return;
+    if (typeof bodyStatus !== "number") {
+      throw new SmsError(
+        `Kavenegar returned an unreadable response (HTTP ${response.status})`,
+        { status: response.status },
+      );
+    }
 
+    const status = bodyStatus === 200 ? response.status : bodyStatus;
     const hint = STATUS_HINTS[status];
     const detail = [hint, data?.return?.message].filter(Boolean).join(": ");
     throw new SmsError(

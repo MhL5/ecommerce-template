@@ -1,6 +1,9 @@
 import {
+  Award01Icon,
   DashboardSquare02Icon,
+  DeliveryTruck01Icon,
   DiscountTag01Icon,
+  FolderLibraryIcon,
   ListSettingIcon,
   MessageMultiple01Icon,
   PackageIcon,
@@ -28,6 +31,18 @@ const adminNav: AdminNavItem[] = [
     href: "/admin/products",
     icon: PackageIcon,
     description: "Add, edit and remove catalogue products.",
+  },
+  {
+    label: "Categories",
+    href: "/admin/categories",
+    icon: FolderLibraryIcon,
+    description: "How the shop groups products, in menu order.",
+  },
+  {
+    label: "Brands",
+    href: "/admin/brands",
+    icon: Award01Icon,
+    description: "Who makes the products the shop sells.",
   },
   {
     label: "Attributes",
@@ -58,6 +73,12 @@ const adminNav: AdminNavItem[] = [
     href: "/admin/discounts",
     icon: DiscountTag01Icon,
     description: "Promo codes shoppers can enter at checkout.",
+  },
+  {
+    label: "Shipping",
+    href: "/admin/shipping",
+    icon: DeliveryTruck01Icon,
+    description: "Delivery options shoppers choose from at checkout.",
   },
 ];
 
