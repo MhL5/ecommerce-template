@@ -12,7 +12,7 @@ import {
 import { StockBadge } from "@/features/products/components/ProductBadges";
 import type { Product } from "@/features/products/types";
 import { isOnSale } from "@/features/products/utils/product";
-import { formatPrice } from "@/lib/format";
+import { formatNumber, formatPrice, formatRating } from "@/lib/format";
 import type { ReactNode } from "react";
 
 function AdminProductTable({
@@ -107,10 +107,10 @@ function AdminProductTable({
                 </span>
               ) : (
                 <>
-                  {product.rating.toFixed(1)}
+                  {formatRating(product.rating)}
                   <span className="text-xs text-muted-foreground">
                     {" "}
-                    ({product.reviewCount.toLocaleString("en-US")})
+                    ({formatNumber(product.reviewCount)})
                   </span>
                 </>
               )}
