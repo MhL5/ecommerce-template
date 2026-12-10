@@ -2,11 +2,14 @@ import type { FilterOptions } from "@/features/products/components/listing/Produ
 import type {
   Category,
   CategoryId,
+  FilterableAttribute,
   Product,
   ProductQuery,
   ProductQueryResult,
 } from "@/features/products/types";
+import { knownAttributeFilters } from "@/features/products/utils/attribute-filters";
 import {
+  getAttributeFacets,
   getFacetCounts,
   runProductQuery,
 } from "@/features/products/utils/query";
@@ -51,6 +54,38 @@ async function getCategories(): Promise<Category[]> {
     },
   });
   return rows.map(toCategory);
+}
+
+/** Attributes shown as listing filters, in display order. */
+async function getFilterableAttributes(): Promise<FilterableAttribute[]> {
+  "use cache";
+  cacheTag(CATALOG_TAG);
+  cacheLife("hours");
+
+  const rows = await db.attribute.findMany({
+    where: { isFilterable: true },
+    orderBy: [{ position: "asc" }, { name: "asc" }],
+    include: { options: { orderBy: { position: "asc" } } },
+  });
+  return rows.map((row) => ({
+    slug: row.slug,
+    name: row.name,
+    type: row.type,
+    unit: row.unit,
+    options: row.options.map((option) => option.value),
+  }));
+}
+
+/**
+ * The query with only the Attribute filters that apply today (see
+ * `knownAttributeFilters`).
+ */
+async function withKnownAttributes(query: ProductQuery): Promise<ProductQuery> {
+  const attributes = knownAttributeFilters(
+    query.attributes,
+    await getFilterableAttributes(),
+  );
+  return { ...query, attributes };
 }
 
 async function getCategoryById(id: CategoryId) {
@@ -109,11 +144,13 @@ async function getBrands() {
  * and cached, so filtering, facets and sorting run over the cached list.
  */
 async function getProductListing(
-  query: ProductQuery,
+  rawQuery: ProductQuery,
 ): Promise<{ result: ProductQueryResult; options: FilterOptions }> {
-  const [products, categories] = await Promise.all([
+  const [products, categories, attributes, query] = await Promise.all([
     getProducts(),
     getCategories(),
+    getFilterableAttributes(),
+    withKnownAttributes(rawQuery),
   ]);
   const facets = getFacetCounts(products, query);
   const maxPrice = Math.max(0, ...products.map((product) => product.price));
@@ -125,6 +162,7 @@ async function getProductListing(
       brands: await getBrands(),
       categoryCounts: Object.fromEntries(facets.categories),
       brandCounts: Object.fromEntries(facets.brands),
+      attributes: getAttributeFacets(products, query, attributes),
       // Whole $50 steps keep the slider labels tidy.
       priceRange: {
         min: 0,
@@ -177,10 +215,12 @@ export {
   getCategoryById,
   getDeals,
   getFeaturedProducts,
+  getFilterableAttributes,
   getNewArrivals,
   getProductBySlug,
   getProductListing,
   getProductReviews,
   getProducts,
   getRelatedProducts,
+  withKnownAttributes,
 };

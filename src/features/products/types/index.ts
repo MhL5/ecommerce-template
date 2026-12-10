@@ -67,7 +67,42 @@ type Product = {
   tags: string[];
   featured: boolean;
   createdAt: string;
+  /**
+   * Values of filterable Attributes, by Attribute slug: the chosen options,
+   * the text, `"yes"` / `"no"`, or a number (in the Attribute's unit).
+   */
+  facetValues: Record<string, string[] | number>;
 };
+
+/** An Attribute shown as a listing filter. */
+type FilterableAttribute = {
+  slug: string;
+  name: string;
+  type: "text" | "number" | "boolean" | "select" | "multiselect";
+  unit: string | null;
+  /** Allowed values of `select` / `multiselect`, in order. */
+  options: string[];
+};
+
+/** A filterable Attribute's section in the listing sidebar. */
+type AttributeFacet =
+  | {
+      slug: string;
+      name: string;
+      kind: "values";
+      /** `value` goes in the URL; `count` ignores this facet's own selection. */
+      values: { value: string; label: string; count: number }[];
+    }
+  | {
+      slug: string;
+      name: string;
+      kind: "range";
+      unit: string | null;
+      /** Bounds over the whole catalogue. */
+      min: number;
+      max: number;
+      step: number;
+    };
 
 type Review = {
   id: string;
@@ -90,6 +125,11 @@ type ProductQuery = {
   minRating: number | null;
   inStock: boolean;
   onSale: boolean;
+  /**
+   * Filterable Attribute filters by slug: the accepted values (any of them
+   * matches), or one `min..max` range for number Attributes.
+   */
+  attributes: Record<string, string[]>;
   sort: ProductSort;
   page: number;
 };
@@ -103,8 +143,10 @@ type ProductQueryResult = {
 };
 
 export type {
+  AttributeFacet,
   Category,
   CategoryId,
+  FilterableAttribute,
   Product,
   ProductQuery,
   ProductQueryResult,

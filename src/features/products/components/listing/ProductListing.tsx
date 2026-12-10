@@ -4,6 +4,7 @@ import { ProductQueryProvider } from "@/features/products/hooks/use-product-quer
 import {
   getCategoryById,
   getProductListing,
+  withKnownAttributes,
 } from "@/features/products/server/queries";
 import {
   type RawSearchParams,
@@ -19,7 +20,9 @@ type ProductListingProps = {
  * Filtering, facets and paging run on the server over the cached catalogue.
  */
 async function ProductListing({ searchParams }: ProductListingProps) {
-  const query = parseProductQuery(await searchParams);
+  const query = await withKnownAttributes(
+    parseProductQuery(await searchParams),
+  );
   const [onlyCategory] = query.categories;
   const [{ result, options }, category] = await Promise.all([
     getProductListing(query),
