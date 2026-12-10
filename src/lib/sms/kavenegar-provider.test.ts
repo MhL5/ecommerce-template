@@ -118,6 +118,20 @@ describe("createKavenegarSmsProvider", () => {
     );
   });
 
+  it.each([
+    ["an HTML body", "<html><body>OK</body></html>"],
+    ["an empty body", ""],
+    ["JSON without a status", JSON.stringify({ entries: [] })],
+  ])("throws on HTTP 200 with %s", async (_label, body) => {
+    const { provider } = setup(new Response(body, { status: 200 }));
+    const error = (await provider
+      .sendVerificationCode("09123456789", "482913")
+      .catch((e: unknown) => e)) as SmsError;
+    expect(error).toBeInstanceOf(SmsError);
+    expect(error.message).toContain("unreadable response");
+    expect(error.message).not.toContain("KEY123");
+  });
+
   it("never leaks the API key in network errors", async () => {
     const { provider } = setup({
       throws: new TypeError("fetch failed: KEY123"),
