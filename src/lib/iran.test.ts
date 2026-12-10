@@ -23,7 +23,10 @@ describe("normalizeIranMobile", () => {
     "989123456789",
     "0912 345 6789",
     "۰۹۱۲۳۴۵۶۷۸۹",
-  ])("normalises %s", (input) => {
+    "\u200f09123456789",
+    "\u202a+98 912 345 6789\u202c",
+    "\u2068۰۹۱۲\u200c۳۴۵۶۷۸۹\u2069",
+  ])("normalises %j", (input) => {
     expect(normalizeIranMobile(input)).toBe("09123456789");
   });
 
@@ -38,6 +41,15 @@ describe("normalizeIranMobile", () => {
 describe("normalizeIranPostalCode", () => {
   it("accepts 10 digits with separators", () => {
     expect(normalizeIranPostalCode("۱۲۳۴۵-۶۷۸۹۰")).toBe("1234567890");
+  });
+
+  it("strips invisible bidi marks", () => {
+    expect(normalizeIranPostalCode("\u200f1234567890\u200e")).toBe(
+      "1234567890",
+    );
+    expect(normalizeIranPostalCode("\u2066۱۲۳۴۵-۶۷۸۹۰\u2069")).toBe(
+      "1234567890",
+    );
   });
 
   it("rejects other lengths", () => {

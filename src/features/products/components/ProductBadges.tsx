@@ -4,6 +4,7 @@ import {
   getDiscountPercent,
   getStockStatus,
 } from "@/features/products/utils/product";
+import { formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type ProductBadgesProps = {
@@ -19,7 +20,9 @@ function ProductBadges({ product, className }: ProductBadgesProps) {
 
   return (
     <div className={cn("flex flex-wrap gap-1.5", className)}>
-      {discount > 0 && <Badge>-{discount}%</Badge>}
+      {discount > 0 && (
+        <Badge>{formatPercent(-discount, { signed: true })}</Badge>
+      )}
       {stock === "out-of-stock" && <Badge variant="secondary">Sold out</Badge>}
       {stock === "low-stock" && (
         <Badge variant="outline" className="bg-background">

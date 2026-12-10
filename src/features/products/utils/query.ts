@@ -10,15 +10,6 @@ import type { Route } from "next";
 
 const PAGE_SIZE = 12;
 
-const CATEGORY_IDS: CategoryId[] = [
-  "electronics",
-  "clothing",
-  "home-kitchen",
-  "sports-outdoors",
-  "beauty",
-  "accessories",
-];
-
 const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
   { value: "featured", label: "Featured" },
   { value: "newest", label: "Newest" },
@@ -61,10 +52,6 @@ function positiveNumber(value: string | undefined) {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
-function isCategoryId(value: string): value is CategoryId {
-  return (CATEGORY_IDS as string[]).includes(value);
-}
-
 function isSort(value: string | undefined): value is ProductSort {
   return SORT_OPTIONS.some((option) => option.value === value);
 }
@@ -82,7 +69,8 @@ function parseProductQuery(params: RawSearchParams): ProductQuery {
 
   return {
     q: (first(params["q"]) ?? "").trim(),
-    categories: list(params["category"]).filter(isCategoryId),
+    // Category slugs come from the database; an unknown one matches nothing.
+    categories: list(params["category"]),
     brands: list(params["brand"]),
     minPrice: min === null ? null : Math.round(min),
     maxPrice: max === null ? null : Math.round(max),
@@ -237,12 +225,10 @@ function countActiveFilters(query: ProductQuery) {
 }
 
 export {
-  CATEGORY_IDS,
   countActiveFilters,
   DEFAULT_QUERY,
   filterProducts,
   getFacetCounts,
-  isCategoryId,
   PAGE_SIZE,
   paginate,
   parseProductQuery,

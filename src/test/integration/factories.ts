@@ -132,7 +132,6 @@ function placeOrderInput(
     streetAddress: "12 Valiasr St",
     postalCode: "1234567890",
     shippingMethod: "standard",
-    card: { brand: "Visa", last4: "4242" },
     ...overrides,
   };
 }

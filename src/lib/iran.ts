@@ -10,19 +10,30 @@ function toLatinDigits(input: string) {
 }
 
 /**
+ * Invisible Unicode format marks that copy-paste can carry along: ZWNJ/ZWJ,
+ * LRM/RLM and the bidi embedding, override and isolate controls. `\s` does not
+ * match them.
+ */
+const FORMAT_MARKS = /[\u200c-\u200f\u202a-\u202e\u2066-\u2069]/g;
+
+/**
  * Normalises an Iranian mobile number to `09XXXXXXXXX`, or returns `null` if
- * it is not one. Accepts Persian/Arabic digits, spaces, dashes, brackets and
- * the `+98`, `0098`, `98` and `0` prefixes.
+ * it is not one. Accepts Persian/Arabic digits, spaces, dashes, brackets,
+ * invisible bidi marks and the `+98`, `0098`, `98` and `0` prefixes.
  */
 function normalizeIranMobile(input: string): string | null {
-  const compact = toLatinDigits(input).replace(/[\s\-()]/g, "");
+  const compact = toLatinDigits(input)
+    .replace(FORMAT_MARKS, "")
+    .replace(/[\s\-()]/g, "");
   const match = /^(?:\+98|0098|98|0)?(9\d{9})$/.exec(compact);
   return match ? `0${match[1]}` : null;
 }
 
 /** Normalises a 10-digit Iranian postal code, or returns `null`. */
 function normalizeIranPostalCode(input: string): string | null {
-  const compact = toLatinDigits(input).replace(/[\s-]/g, "");
+  const compact = toLatinDigits(input)
+    .replace(FORMAT_MARKS, "")
+    .replace(/[\s-]/g, "");
   return /^\d{10}$/.test(compact) ? compact : null;
 }
 

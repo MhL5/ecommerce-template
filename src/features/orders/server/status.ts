@@ -1,4 +1,4 @@
-import type { OrderStatus } from "@/features/orders/types";
+import type { ManualOrderStatus } from "@/features/orders/types";
 import { STATUS_FLOW } from "@/features/orders/utils/status";
 import { revalidateCatalog } from "@/features/products/server/revalidate";
 import { db } from "@/prisma/db";
@@ -16,7 +16,7 @@ type ChangeResult =
  */
 async function changeOrderStatus(
   orderId: string,
-  status: OrderStatus,
+  status: ManualOrderStatus,
   actorId: string | null,
 ): Promise<ChangeResult> {
   const result = await db.$transaction(async (tx) => {

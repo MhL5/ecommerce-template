@@ -1,14 +1,20 @@
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
-import { mainNav } from "@/features/layout/config";
+import type { NavLink } from "@/features/layout/config";
 import { cn } from "@/lib/utils";
 
-function MainNav({ className }: { className?: string }) {
+function MainNav({
+  links,
+  className,
+}: {
+  links: NavLink[];
+  className?: string;
+}) {
   return (
     <nav aria-label="Main" className={cn("flex items-center", className)}>
-      {mainNav.map((link) => (
+      {links.map((link) => (
         <Button
-          key={link.label}
+          key={link.href}
           variant="ghost"
           size="sm"
           nativeButton={false}

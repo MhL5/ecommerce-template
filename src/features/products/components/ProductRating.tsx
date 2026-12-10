@@ -1,3 +1,4 @@
+import { formatNumber, formatRating } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { StarIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -68,7 +69,7 @@ function ProductRating({
           size === "sm" && "[&_svg]:size-3.5",
         )}
         role="img"
-        aria-label={`Rated ${rating.toFixed(1)} out of 5`}
+        aria-label={`Rated ${formatRating(rating)} out of 5`}
       >
         <Stars className="text-muted-foreground/40" />
         <span
@@ -78,10 +79,10 @@ function ProductRating({
           <Stars filled className="text-primary" />
         </span>
       </span>
-      <span className="font-medium tabular-nums">{rating.toFixed(1)}</span>
+      <span className="font-medium tabular-nums">{formatRating(rating)}</span>
       {reviewCount !== undefined && (
         <span className="text-muted-foreground tabular-nums">
-          ({reviewCount.toLocaleString("en-US")})
+          ({formatNumber(reviewCount)})
         </span>
       )}
     </div>

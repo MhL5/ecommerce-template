@@ -1,10 +1,12 @@
 import type { Order, OrderStatus } from "@/features/orders/types";
+import { formatDayMonth } from "@/lib/format";
 
 const DAY = 86_400_000;
 
 /** Revenue counts every order except cancelled ones. */
+/** Paid orders that weren't cancelled count towards revenue and sales. */
 function isCounted(order: Order) {
-  return order.status !== "cancelled";
+  return order.status !== "cancelled" && order.status !== "pending";
 }
 
 function startOfDay(time: number) {
@@ -68,21 +70,16 @@ function getKpis(orders: Order[], now: number, days = 30) {
   };
 }
 
-/** One point per day for the last `days` days; revenue in dollars. */
+/** One point per day for the last `days` days; revenue in Toman. */
 function getDailyRevenue(orders: Order[], now: number, days = 30) {
   const end = startOfDay(now) + DAY;
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-  });
-
   return Array.from({ length: days }, (_, index) => {
     const from = end - (days - index) * DAY;
     const dayOrders = orders.filter(
       (order) => isCounted(order) && inWindow(order, from, from + DAY),
     );
     return {
-      date: formatter.format(new Date(from)),
+      date: formatDayMonth(from),
       revenue: dayOrders.reduce((sum, order) => sum + order.totals.total, 0),
       orders: dayOrders.length,
     };
@@ -91,6 +88,7 @@ function getDailyRevenue(orders: Order[], now: number, days = 30) {
 
 function getStatusCounts(orders: Order[]) {
   const counts: Record<OrderStatus, number> = {
+    pending: 0,
     processing: 0,
     shipped: 0,
     delivered: 0,
