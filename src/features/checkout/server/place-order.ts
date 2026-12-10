@@ -7,7 +7,13 @@ import {
   toOrder,
 } from "@/features/orders/server/mappers";
 import { revalidateCatalog } from "@/features/products/server/revalidate";
+import {
+  PAYMENT_CALLBACK_PATH,
+  PaymentProviderError,
+  getPaymentProvider,
+} from "@/lib/payments";
 import { db } from "@/prisma/db";
+import { absoluteUrl } from "@/utils/absoluteUrl";
 import type { z } from "zod";
 
 import {
@@ -44,10 +50,11 @@ class CheckoutError extends Error {
 type PlaceOrderInput = z.output<typeof placeOrderSchema>;
 
 /**
- * Turns the shopper's cart into an order in one transaction: prices come from
- * the database (not the client), stock is checked and taken, the discount is
- * validated and redeemed, and a mock payment keeps only the card's brand and
- * last four digits. The cart is emptied afterwards.
+ * Turns the shopper's cart into a Pending Payment order: prices come from the
+ * database (not the client), the payment gateway is asked for a payment, then
+ * one transaction takes stock, redeems the discount and writes the order with
+ * a pending Payment row. The cart is emptied afterwards. Returns the order and
+ * the gateway URL to send the shopper to.
  */
 async function placeOrder(input: PlaceOrderInput, userId: string | null) {
   const cartId = await findCartId({ userId }, { create: false });
@@ -78,6 +85,28 @@ async function placeOrder(input: PlaceOrderInput, userId: string | null) {
 
   const totals = computeTotals(cart.subtotal, method, discount);
   const placedAt = new Date();
+  const orderId = crypto.randomUUID();
+  const orderNumber = `NS-${randomReference(6)}`;
+
+  // Ask the gateway first: if it's down, nothing is written and the cart stays.
+  const provider = getPaymentProvider();
+  let gatewayPayment;
+  try {
+    gatewayPayment = await provider.createPayment({
+      orderId,
+      amountToman: totals.total,
+      description: `Order ${orderNumber}`,
+      callbackUrl: absoluteUrl(PAYMENT_CALLBACK_PATH),
+      mobile: input.recipientMobile,
+    });
+  } catch (error) {
+    if (!(error instanceof PaymentProviderError)) throw error;
+    // eslint-disable-next-line no-console
+    console.error(error);
+    throw new CheckoutError(
+      "We couldn’t reach the payment gateway. Please try again in a moment.",
+    );
+  }
 
   const order = await db.$transaction(async (tx) => {
     // Take stock first; a line that no longer fits aborts the whole order.
@@ -146,11 +175,12 @@ async function placeOrder(input: PlaceOrderInput, userId: string | null) {
 
     const created = await tx.order.create({
       data: {
-        number: `NS-${randomReference(6)}`,
+        id: orderId,
+        number: orderNumber,
         userId,
         email: input.email,
-        status: "processing",
-        paymentStatus: "paid",
+        status: "pending",
+        paymentStatus: "pending",
         subtotal: totals.subtotal,
         discountTotal: totals.discount,
         shippingTotal: totals.shipping,
@@ -189,19 +219,17 @@ async function placeOrder(input: PlaceOrderInput, userId: string | null) {
         },
         statusEvents: {
           create: {
-            status: "processing",
+            status: "pending",
             note: "Order placed",
             actorId: userId,
           },
         },
         payments: {
           create: {
-            provider: "mock",
-            providerReference: `mock_${crypto.randomUUID()}`,
-            status: "paid",
+            provider: provider.name,
+            providerReference: gatewayPayment.reference,
+            status: "pending",
             amount: totals.total,
-            cardBrand: input.card.brand,
-            cardLast4: input.card.last4,
           },
         },
       },
@@ -228,7 +256,7 @@ async function placeOrder(input: PlaceOrderInput, userId: string | null) {
 
   // Stock changed.
   revalidateCatalog();
-  return toOrder(order);
+  return { order: toOrder(order), redirectUrl: gatewayPayment.redirectUrl };
 }
 
 export { CheckoutError, placeOrder };

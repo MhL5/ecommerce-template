@@ -44,6 +44,7 @@ type StatusFilter = "all" | OrderStatus;
 
 const statusFilters: StatusFilter[] = [
   "all",
+  "pending",
   "processing",
   "shipped",
   "delivered",

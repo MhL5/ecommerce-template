@@ -51,7 +51,10 @@ const checkoutRouter = {
       ),
     ),
 
-  /** Places an order from the shopper's cart (guest or signed in). */
+  /**
+   * Places a Pending Payment order from the shopper's cart (guest or signed
+   * in) and returns `{ order, redirectUrl }`: send the shopper to the gateway.
+   */
   placeOrder: publicProcedure
     .meta(openapi({ method: "POST", path: "/checkout/orders" }))
     .input(placeOrderSchema)

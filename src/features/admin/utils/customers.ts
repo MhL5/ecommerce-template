@@ -61,7 +61,8 @@ function buildCustomerRows(
       rows.set(email, row);
     }
     row.orders++;
-    if (order.status !== "cancelled") row.spent += order.totals.total;
+    if (order.status !== "cancelled" && order.status !== "pending")
+      row.spent += order.totals.total;
     if (!row.lastOrder || order.createdAt > row.lastOrder) {
       row.lastOrder = order.createdAt;
     }

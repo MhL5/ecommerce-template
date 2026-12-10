@@ -5,33 +5,6 @@ import {
 } from "@/lib/iran";
 import { z } from "zod";
 
-/** Luhn checksum, so obviously mistyped card numbers are caught. */
-function passesLuhn(digits: string) {
-  let sum = 0;
-  let double = false;
-  for (let index = digits.length - 1; index >= 0; index--) {
-    let digit = Number(digits[index]);
-    if (double) {
-      digit *= 2;
-      if (digit > 9) digit -= 9;
-    }
-    sum += digit;
-    double = !double;
-  }
-  return sum % 10 === 0;
-}
-
-/** `MM/YY` that is this month or later. */
-function isFutureExpiry(value: string, now = new Date()) {
-  const match = /^(\d{2})\s*\/\s*(\d{2})$/.exec(value);
-  if (!match) return false;
-  const month = Number(match[1]);
-  const year = 2000 + Number(match[2]);
-  if (month < 1 || month > 12) return false;
-  const endOfMonth = new Date(year, month, 0, 23, 59, 59);
-  return endOfMonth >= now;
-}
-
 const required = (label: string) =>
   z
     .string({ error: `${label} is required` })
@@ -78,50 +51,12 @@ const checkoutSchema = z.object({
   shippingMethod: z
     .string({ error: "Choose a shipping method" })
     .min(1, { error: "Choose a shipping method" }),
-
-  cardName: required("Name on card"),
-  cardNumber: z
-    .string()
-    .transform((value) => value.replace(/[\s-]/g, ""))
-    .pipe(
-      z
-        .string()
-        .regex(/^\d{13,19}$/, { error: "Enter a valid card number" })
-        .refine(passesLuhn, { error: "That card number isn’t valid" }),
-    ),
-  cardExpiry: z
-    .string()
-    .trim()
-    .refine((value) => isFutureExpiry(value), {
-      error: "Use a future date as MM/YY",
-    }),
-  cardCvc: z
-    .string()
-    .trim()
-    .regex(/^\d{3,4}$/, { error: "3 or 4 digits" }),
 });
 
-/** "Visa", "Mastercard", … from the card number's prefix. */
-function cardBrand(cardNumber: string) {
-  if (cardNumber.startsWith("4")) return "Visa";
-  if (/^(5[1-5]|2[2-7])/.test(cardNumber)) return "Mastercard";
-  if (/^3[47]/.test(cardNumber)) return "American Express";
-  return "Card";
-}
-
-/**
- * What the browser sends to place an order: the form minus the card, which
- * never leaves the browser. Only its brand and last four digits are sent.
- */
-const placeOrderSchema = checkoutSchema
-  .omit({ cardName: true, cardNumber: true, cardExpiry: true, cardCvc: true })
-  .extend({
-    discountCode: z.string().max(40).optional(),
-    card: z.object({
-      brand: z.string().max(30),
-      last4: z.string().regex(/^\d{4}$/),
-    }),
-  });
+/** What the browser sends to place an order. Payment happens on the gateway. */
+const placeOrderSchema = checkoutSchema.extend({
+  discountCode: z.string().max(40).optional(),
+});
 
 type CheckoutInput = z.input<typeof checkoutSchema>;
 type PlaceOrderInput = z.input<typeof placeOrderSchema>;
@@ -146,7 +81,7 @@ function validateCheckout(
   return { success: false, errors };
 }
 
-/** The validated form as sent to the server: the card is reduced to brand and last four. */
+/** The validated form as sent to the server. */
 function toPlaceOrderInput(
   values: CheckoutValues,
   discountCode?: string,
@@ -160,29 +95,13 @@ function toPlaceOrderInput(
     streetAddress: values.streetAddress,
     postalCode: values.postalCode,
     shippingMethod: values.shippingMethod,
-    card: {
-      brand: cardBrand(values.cardNumber),
-      last4: values.cardNumber.slice(-4),
-    },
     ...(discountCode ? { discountCode } : {}),
   };
 }
 
-/** Published test card that passes Luhn. */
-const TEST_CARD = {
-  cardName: "Test Customer",
-  cardNumber: "4242 4242 4242 4242",
-  cardExpiry: "12/30",
-  cardCvc: "123",
-} as const;
-
 export {
-  cardBrand,
   checkoutSchema,
   placeOrderSchema,
-  isFutureExpiry,
-  passesLuhn,
-  TEST_CARD,
   toPlaceOrderInput,
   validateCheckout,
   type CheckoutErrors,

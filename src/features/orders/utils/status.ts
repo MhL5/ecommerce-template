@@ -1,7 +1,15 @@
-import type { Order, OrderStatus } from "@/features/orders/types";
+import type {
+  ManualOrderStatus,
+  Order,
+  OrderStatus,
+} from "@/features/orders/types";
 
-/** Valid next steps from each status; cancelled and delivered are final. */
-const STATUS_FLOW: Record<OrderStatus, OrderStatus[]> = {
+/**
+ * Valid manual next steps from each status; cancelled and delivered are final.
+ * A Pending Payment order moves on only through its payment.
+ */
+const STATUS_FLOW: Record<OrderStatus, ManualOrderStatus[]> = {
+  pending: [],
   processing: ["shipped", "cancelled"],
   shipped: ["delivered"],
   delivered: [],

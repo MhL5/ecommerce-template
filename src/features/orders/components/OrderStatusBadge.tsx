@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import type { OrderStatus } from "@/features/orders/types";
 
 const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  pending: "Pending payment",
   processing: "Processing",
   shipped: "Shipped",
   delivered: "Delivered",
@@ -9,6 +10,7 @@ const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
 };
 
 const variants = {
+  pending: "outline",
   processing: "outline",
   shipped: "default",
   delivered: "secondary",

@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 /**
@@ -8,6 +9,12 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: {
     tsconfigPaths: true,
+    // Server code imports `server-only`, which only Next.js resolves.
+    alias: {
+      "server-only": fileURLToPath(
+        new URL("src/test/integration/server-only.ts", import.meta.url),
+      ),
+    },
   },
   test: {
     environment: "node",

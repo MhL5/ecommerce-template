@@ -40,7 +40,7 @@ import {
   ContactFields,
 } from "@/features/checkout/components/AddressFields";
 import { CheckoutSummary } from "@/features/checkout/components/CheckoutSummary";
-import { PaymentFields } from "@/features/checkout/components/PaymentFields";
+import { PaymentStep } from "@/features/checkout/components/PaymentStep";
 import { ShippingMethodField } from "@/features/checkout/components/ShippingMethodField";
 import {
   usePlaceOrder,
@@ -54,8 +54,6 @@ import {
 } from "@/features/checkout/utils/schema";
 import { errorMessage } from "@/lib/errorMessage";
 import { formatPrice } from "@/lib/format";
-import type { Route } from "next";
-import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 function formValues(form: HTMLFormElement) {
@@ -75,7 +73,7 @@ function PlacingOrder() {
           <Spinner />
         </EmptyMedia>
         <EmptyTitle>Order placed</EmptyTitle>
-        <EmptyDescription>Taking you to your confirmation…</EmptyDescription>
+        <EmptyDescription>Taking you to the payment page…</EmptyDescription>
       </EmptyHeader>
     </Empty>
   );
@@ -93,17 +91,16 @@ function CheckoutForm() {
   const placeOrderMutation = usePlaceOrder();
   const placing = placeOrderMutation.isPending;
   const [discount, setDiscount] = useState<Discount | null>(null);
-  const [placedOrderId, setPlacedOrderId] = useState<string | null>(null);
+  const [redirecting, setRedirecting] = useState(false);
   const { addresses } = useAddresses(!!user);
   const { saveAddress } = useAddressActions();
   // `null` until the shopper picks, which means "their default address".
   const [pickedAddressId, setPickedAddressId] = useState<string | null>(null);
   const [saveNewAddress, setSaveNewAddress] = useState(true);
-  const router = useRouter();
 
   if (!hydrated || !methodsLoaded) return <CartViewSkeleton />;
   // The cart empties right after an order is placed; don’t flash "empty".
-  if (placedOrderId) return <PlacingOrder />;
+  if (redirecting) return <PlacingOrder />;
   if (items.length === 0) return <EmptyCart />;
 
   // A code can stop qualifying when the cart changes (e.g. SAVE500's minimum).
@@ -159,12 +156,11 @@ function CheckoutForm() {
       postalCode: values.postalCode,
     };
 
-    let orderId: string;
+    let redirectUrl: string;
     try {
-      const order = await placeOrderMutation.mutateAsync(
+      ({ redirectUrl } = await placeOrderMutation.mutateAsync(
         toPlaceOrderInput(values, activeDiscount?.code),
-      );
-      orderId = order.id;
+      ));
     } catch (error) {
       toast.add({
         type: "error",
@@ -178,8 +174,9 @@ function CheckoutForm() {
       // The order is placed either way; a failed save isn't worth blocking on.
       saveAddress({ ...shippingAddress, label: "" }).catch(() => {});
     }
-    setPlacedOrderId(orderId);
-    router.replace(`/checkout/success?order=${orderId}` as Route);
+    setRedirecting(true);
+    // The gateway is another site (or the fake gateway page in development).
+    window.location.assign(redirectUrl);
   }
 
   return (
@@ -259,18 +256,7 @@ function CheckoutForm() {
             />
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Payment</CardTitle>
-            <CardDescription>
-              Test checkout: card details stay in your browser; only the brand
-              and last four digits are sent.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <PaymentFields errors={errors} onFilled={revalidate} />
-          </CardContent>
-        </Card>
+        <PaymentStep />
       </div>
       <CheckoutSummary
         items={items}
