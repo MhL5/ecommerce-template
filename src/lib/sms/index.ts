@@ -69,7 +69,20 @@ function generateVerificationCode(): string {
   return getSmsProvider().generateVerificationCode();
 }
 
-export { generateVerificationCode, getSmsProvider };
+/**
+ * The code every Verification Code is while the fake provider runs outside
+ * production (`SMS_FAKE_CODE`), else `null`. Reads env only and never creates
+ * a provider, so it is safe at module load (e.g. during `next build`, where
+ * the production guard in `getSmsProvider()` would throw).
+ */
+function getFixedVerificationCode(): string | null {
+  return serverEnv.SMS_PROVIDER === "fake" &&
+    process.env.NODE_ENV !== "production"
+    ? serverEnv.SMS_FAKE_CODE
+    : null;
+}
+
+export { generateVerificationCode, getFixedVerificationCode, getSmsProvider };
 export {
   assertCanRequestVerificationCode,
   VerificationCodeRateLimitError,

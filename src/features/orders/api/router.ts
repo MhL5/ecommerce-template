@@ -9,27 +9,14 @@ import { z } from "zod";
 /** Orders as their shopper sees them. Admin views are in `admin.orders`. */
 const ordersRouter = {
   /**
-   * The signed-in user's orders, newest first: placed while signed in, plus
-   * guest orders with the same email once that email is verified.
+   * The signed-in user's orders, newest first. Guest Orders aren't linked to
+   * accounts yet; that will go by verified mobile number (#8).
    */
   mine: authedProcedure
     .meta(openapi({ method: "GET", path: "/orders" }))
     .handler(async ({ context }) => {
-      const { id, email, emailVerified } = context.user;
       const rows = await db.order.findMany({
-        where: {
-          OR: [
-            { userId: id },
-            ...(emailVerified
-              ? [
-                  {
-                    userId: null,
-                    email: { equals: email, mode: "insensitive" as const },
-                  },
-                ]
-              : []),
-          ],
-        },
+        where: { userId: context.user.id },
         include: orderInclude,
         orderBy: { createdAt: "desc" },
       });

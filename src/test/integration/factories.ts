@@ -48,7 +48,7 @@ async function createProduct({
   return { product, variant: product.variants[0]! };
 }
 
-/** A Customer account (Better Auth `user` row). */
+/** A Customer account (Better Auth `user` row) with a unique mobile number. */
 function createUser(overrides: Partial<Prisma.UserCreateInput> = {}) {
   const name = unique("customer");
   return db.user.create({
@@ -56,7 +56,8 @@ function createUser(overrides: Partial<Prisma.UserCreateInput> = {}) {
       id: crypto.randomUUID(),
       name,
       email: `${name}@example.test`,
-      emailVerified: true,
+      phoneNumber: `0999${String(sequence).padStart(7, "0")}`,
+      phoneNumberVerified: true,
       role: "user",
       ...overrides,
     },

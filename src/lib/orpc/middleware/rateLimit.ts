@@ -1,3 +1,4 @@
+import { getClientIp } from "@/lib/client-ip";
 import { type RateLimiter, ratelimit } from "@orpc/ratelimit";
 import { MemoryRateLimiter } from "@orpc/ratelimit/memory";
 
@@ -27,24 +28,6 @@ const unlimited: RateLimiter = {
   limit: async () => ({ success: true }),
 };
 
-/**
- * The client IP as seen by the proxy in front of the app.
- *
- * Assumes exactly one trusted proxy (Vercel, nginx, a load balancer) that appends
- * the connecting IP to `x-forwarded-for`. Earlier entries are client-supplied and
- * can be forged, so only the last one is used.
- */
-function getClientIp(headers: Headers): string {
-  const forwarded = headers
-    .get("x-forwarded-for")
-    ?.split(",")
-    .map((ip) => ip.trim())
-    .filter(Boolean)
-    .at(-1);
-
-  return forwarded || headers.get("x-real-ip")?.trim() || "unknown";
-}
-
 function createRateLimit({ name, maxRequests, window }: RateLimitOptions) {
   let limiter = limiters.get(name);
   if (!limiter) {
@@ -57,7 +40,8 @@ function createRateLimit({ name, maxRequests, window }: RateLimitOptions) {
     // render, not directly by the user, so they don't count against the limit.
     limiter: ({ context }) =>
       context.source === "internal" ? unlimited : limiter,
-    key: ({ context }) => `${name}:${getClientIp(context.headers)}`,
+    key: ({ context }) =>
+      `${name}:${getClientIp(context.headers) ?? "unknown"}`,
   });
 }
 

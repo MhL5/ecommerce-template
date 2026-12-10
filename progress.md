@@ -28,7 +28,10 @@ Server Components ──"use cache" queries ───────┘        │
 - **Personal data** (cart, wishlist, orders, addresses, own review) is fetched
   on the client with `orpc.*.queryOptions()` and changed with mutations that
   invalidate the matching query keys.
-- **Auth**: Better Auth email + password. Roles are Better Auth admin-plugin
+- **Auth**: Better Auth `phoneNumber` plugin: sign-in/sign-up by mobile
+  number + Verification Code, or mobile number + optional password. No
+  email/password sign-in; email is an optional profile field (placeholder
+  `<mobile>@mobile.invalid` when empty). Roles are Better Auth admin-plugin
   roles (`admin` / `user`, shown as `admin` / `customer` in the UI).
 - **Cart**: one `cart` row per signed-in user, or per guest via an httpOnly
   `cart_token` cookie. The guest cart merges into the user's cart on first read
@@ -56,8 +59,9 @@ Server Components ──"use cache" queries ───────┘        │
   in-app fake gateway in development), never in the shop.
 - Discount codes are checked one at a time (`checkout.validateDiscount`, rate
   limited), never listed.
-- Guest orders show up in "My orders" only when the account's email is
-  verified.
+- Guest orders don't show up in "My orders" yet; linking them by verified
+  mobile number is #8. (Linking by verified email was removed with email
+  sign-in.)
 - A Product's cover image is its first image by `position`; there is no
   cover column. Making an image the cover moves it to the front. Image
   changes in the admin form save straight away on an existing product; on a

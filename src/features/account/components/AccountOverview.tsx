@@ -30,12 +30,14 @@ import {
 import { Link } from "@/components/ui/link";
 import { toast } from "@/components/ui/toast";
 import { AccountOverviewSkeleton } from "@/features/account/components/AccountSkeleton";
-import { ChangePasswordDialog } from "@/features/account/components/ChangePasswordDialog";
 import { EditProfileDialog } from "@/features/account/components/EditProfileDialog";
+import { PasswordDialog } from "@/features/account/components/PasswordDialog";
+import { UserInitials } from "@/features/auth/components/UserInitials";
 import { useAuthActions } from "@/features/auth/hooks/use-auth-actions";
 import { useSession } from "@/features/auth/hooks/use-session";
 import type { PublicUser } from "@/features/auth/types";
-import { initials } from "@/features/auth/utils/initials";
+import { formatMobile } from "@/features/auth/utils/identity";
+import { displayName } from "@/features/auth/utils/user";
 import { OrderStatusBadge } from "@/features/orders/components/OrderStatusBadge";
 import { useUserOrders } from "@/features/orders/hooks/use-orders";
 import type { Order } from "@/features/orders/types";
@@ -59,13 +61,18 @@ function Overview({ user, orders }: { user: PublicUser; orders: Order[] }) {
           <CardHeader className="flex items-center gap-3">
             <Avatar size="lg">
               <AvatarFallback className="bg-primary text-primary-foreground">
-                {initials(user.name)}
+                <UserInitials name={user.name} />
               </AvatarFallback>
             </Avatar>
             <div className="flex min-w-0 flex-col">
-              <CardTitle className="truncate">{user.name}</CardTitle>
-              <CardDescription className="truncate">
-                {user.email}
+              <CardTitle className="truncate">{displayName(user)}</CardTitle>
+              <CardDescription className="flex flex-col">
+                {user.mobile && (
+                  <span className="truncate" dir="ltr">
+                    {formatMobile(user.mobile)}
+                  </span>
+                )}
+                {user.email && <span className="truncate">{user.email}</span>}
               </CardDescription>
             </div>
           </CardHeader>
@@ -77,7 +84,7 @@ function Overview({ user, orders }: { user: PublicUser; orders: Order[] }) {
           </CardContent>
           <CardFooter className="mt-auto flex-wrap gap-2">
             <EditProfileDialog user={user} />
-            <ChangePasswordDialog />
+            <PasswordDialog />
             {user.role === "admin" && (
               <Button
                 size="sm"

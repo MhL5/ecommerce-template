@@ -15,9 +15,10 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
+import { UserInitials } from "@/features/auth/components/UserInitials";
 import { useAuthActions } from "@/features/auth/hooks/use-auth-actions";
 import { useSession } from "@/features/auth/hooks/use-session";
-import { initials } from "@/features/auth/utils/initials";
+import { contactLine, displayName } from "@/features/auth/utils/user";
 import { HeaderSearch } from "@/features/layout/components/HeaderSearch";
 import {
   type NavLink,
@@ -117,15 +118,15 @@ function MobileNav({ links }: { links: NavLink[] }) {
             <div className="flex items-center gap-3">
               <Avatar>
                 <AvatarFallback className="bg-primary text-xs text-primary-foreground">
-                  {initials(user.name)}
+                  <UserInitials name={user.name} />
                 </AvatarFallback>
               </Avatar>
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-sm font-medium">
-                  {user.name}
+                  {displayName(user)}
                 </span>
                 <span className="truncate text-xs text-muted-foreground">
-                  {user.email}
+                  {contactLine(user)}
                 </span>
               </div>
               <Button

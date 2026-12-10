@@ -27,6 +27,7 @@ import {
   useAddresses,
 } from "@/features/addresses/hooks/use-addresses";
 import { useSession } from "@/features/auth/hooks/use-session";
+import { hasDisplayName } from "@/features/auth/utils/identity";
 import { CartViewSkeleton } from "@/features/cart/components/CartViewSkeleton";
 import { EmptyCart } from "@/features/cart/components/EmptyCart";
 import { useCart } from "@/features/cart/hooks/use-cart";
@@ -117,7 +118,9 @@ function CheckoutForm() {
   const addressId = pickedAddressId ?? addresses[0]?.id ?? NEW_ADDRESS;
   const savedAddress = addresses.find((entry) => entry.id === addressId);
   const defaults = {
-    ...(user ? { email: user.email, recipientName: user.name } : {}),
+    ...(user?.email ? { email: user.email } : {}),
+    ...(user && hasDisplayName(user) ? { recipientName: user.name } : {}),
+    ...(user?.mobile ? { recipientMobile: user.mobile } : {}),
     ...savedAddress,
   };
   const canSaveAddress = !!user && !savedAddress;
