@@ -40,6 +40,12 @@ const serverEnv = createEnv({
       .enum(["true", "false"])
       .default("false")
       .transform((value) => value === "true"),
+    // The fake gateway lets anyone mark their own Orders paid, so production
+    // refuses it unless this is `true` (e.g. a public demo deployment).
+    PAYMENT_ALLOW_FAKE_IN_PRODUCTION: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((value) => value === "true"),
   },
   experimental__runtimeEnv: process.env,
 });
