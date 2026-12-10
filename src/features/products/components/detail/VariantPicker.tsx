@@ -15,8 +15,9 @@ type VariantPickerProps = {
 
 /**
  * One toggle row per option (Color, Size, …). Picking a value selects the
- * variant that keeps the other current values; values whose combination is
- * sold out stay selectable but are struck through.
+ * variant that keeps the other current values, or, when that combination
+ * isn't sold, the in-stock variant with the value that keeps the most of them.
+ * Values whose combination is sold out stay selectable but are struck through.
  */
 function VariantPicker({
   options,
@@ -29,9 +30,16 @@ function VariantPicker({
 
   function variantWith(optionIndex: number, value: string) {
     const values = selected.values.with(optionIndex, value);
-    return variants.find((variant) =>
-      variant.values.every((v, index) => v === values[index]),
-    );
+    const shared = (variant: ProductVariant) =>
+      variant.values.filter((v, index) => v === values[index]).length +
+      (variant.stock > 0 ? 0.5 : 0);
+    return variants
+      .filter((variant) => variant.values[optionIndex] === value)
+      .reduce<ProductVariant | undefined>(
+        (best, variant) =>
+          !best || shared(variant) > shared(best) ? variant : best,
+        undefined,
+      );
   }
 
   return (

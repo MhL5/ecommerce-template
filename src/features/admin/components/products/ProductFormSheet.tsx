@@ -8,16 +8,8 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
-  FieldLegend,
   FieldSeparator,
-  FieldSet,
 } from "@/components/ui/field";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from "@/components/ui/input-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
@@ -39,10 +31,13 @@ import { Switch } from "@/components/ui/switch";
 import { TextField } from "@/components/ui/text-field";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { OptionsSection } from "@/features/admin/components/products/OptionsSection";
+import { VariantsSection } from "@/features/admin/components/products/VariantsSection";
 import {
   useCategories,
   useProductActions,
 } from "@/features/admin/hooks/use-admin";
+import type { AdminProduct } from "@/features/admin/types";
 import { toastError } from "@/features/admin/utils/errors";
 import {
   type ProductFormErrors,
@@ -50,52 +45,19 @@ import {
   toFormValues,
   validateProductForm,
 } from "@/features/admin/utils/product-form";
-import type { CategoryId, Product } from "@/features/products/types";
+import {
+  type VariantSetupErrors,
+  resolveOptions,
+  toVariantSetupDraft,
+  validateVariantSetup,
+  variantRows,
+} from "@/features/admin/utils/variant-form";
+import type { CategoryId } from "@/features/products/types";
 import { useState } from "react";
-
-function MoneyField({
-  name,
-  label,
-  value,
-  error,
-  description,
-  onChange,
-}: {
-  name: "price" | "compareAtPrice";
-  label: string;
-  value: string;
-  error?: string;
-  description?: string;
-  onChange: (value: string) => void;
-}) {
-  const id = `product-${name}`;
-  return (
-    <Field data-invalid={!!error}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <InputGroup>
-        <InputGroupInput
-          id={id}
-          inputMode="numeric"
-          value={value}
-          aria-invalid={!!error}
-          onChange={(event) => onChange(event.target.value)}
-        />
-        <InputGroupAddon align="inline-end">
-          <InputGroupText>Toman</InputGroupText>
-        </InputGroupAddon>
-      </InputGroup>
-      {error ? (
-        <FieldError>{error}</FieldError>
-      ) : (
-        description && <FieldDescription>{description}</FieldDescription>
-      )}
-    </Field>
-  );
-}
 
 type ProductFormSheetProps = {
   /** The product being edited, or `null` to create a new one. */
-  product: Product | null;
+  product: AdminProduct | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -113,14 +75,16 @@ function ProductFormSheet({
     toFormValues(product ?? undefined),
   );
   const [errors, setErrors] = useState<ProductFormErrors>({});
-  // Products with options keep stock per variant; `stock` is their sum.
-  const variants = product?.variants ?? [];
-  const [variantStock, setVariantStock] = useState<Record<string, string>>(() =>
-    Object.fromEntries(variants.map((v) => [v.id, String(v.stock)])),
+  const [setup, setSetup] = useState(() =>
+    toVariantSetupDraft(product ?? undefined),
   );
-  const [variantErrors, setVariantErrors] = useState<Record<string, string>>(
-    {},
-  );
+  const [setupErrors, setSetupErrors] = useState<VariantSetupErrors>({
+    options: {},
+    variants: {},
+  });
+  const saved = product?.variantSetup.options ?? [];
+  const options = resolveOptions(setup.options, saved);
+  const rows = variantRows(options, setup.variants);
   const editing = product !== null;
   const { createProduct, updateProduct } = useProductActions();
   const [saving, setSaving] = useState(false);
@@ -140,20 +104,12 @@ function ProductFormSheet({
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
-    const nextVariantErrors: Record<string, string> = {};
-    const nextVariants = variants.map((variant) => {
-      const raw = (variantStock[variant.id] ?? "").trim();
-      if (!/^\d+$/.test(raw))
-        nextVariantErrors[variant.id] = "Use a whole number, 0 or more";
-      return { ...variant, stock: Number(raw) || 0 };
-    });
-    const variantTotal = nextVariants.reduce((sum, v) => sum + v.stock, 0);
-
-    const result = validateProductForm(
-      variants.length ? { ...values, stock: String(variantTotal) } : values,
+    const result = validateProductForm(values);
+    const variants = validateVariantSetup(options, setup.variants);
+    setSetupErrors(
+      variants.success ? { options: {}, variants: {} } : variants.errors,
     );
-    setVariantErrors(nextVariantErrors);
-    if (!result.success || Object.keys(nextVariantErrors).length > 0) {
+    if (!result.success || !variants.success) {
       if (!result.success) setErrors(result.errors);
       const form = event.currentTarget;
       requestAnimationFrame(() =>
@@ -165,27 +121,21 @@ function ProductFormSheet({
     setSaving(true);
     try {
       if (product) {
-        // Variant products save stock per variant; the server sums it.
-        const { stock, ...fields } = result.data;
-        await updateProduct(
-          variants.length
-            ? {
-                id: product.id,
-                ...fields,
-                variantStock: nextVariants.map((variant) => ({
-                  id: variant.id,
-                  stock: variant.stock,
-                })),
-              }
-            : { id: product.id, ...fields, stock },
-        );
+        await updateProduct({
+          id: product.id,
+          ...result.data,
+          ...variants.data,
+        });
         toast.add({
           type: "success",
           title: "Product updated",
           description: result.data.name,
         });
       } else {
-        const created = await createProduct(result.data);
+        const created = await createProduct({
+          ...result.data,
+          ...variants.data,
+        });
         toast.add({
           type: "success",
           title: "Product created",
@@ -205,7 +155,7 @@ function ProductFormSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full gap-0 sm:max-w-lg">
+      <SheetContent className="w-full gap-0 sm:max-w-3xl">
         <SheetHeader className="border-b">
           <SheetTitle>{editing ? "Edit product" : "Add product"}</SheetTitle>
           <SheetDescription>
@@ -275,72 +225,46 @@ function ProductFormSheet({
                 </Field>
               </div>
 
-              <FieldSeparator>Pricing & stock</FieldSeparator>
+              <FieldSeparator>Options</FieldSeparator>
 
-              <div className="grid gap-5 sm:grid-cols-2">
-                <MoneyField
-                  name="price"
-                  label="Price"
-                  value={values.price}
-                  error={errors.price}
-                  onChange={(value) => set("price", value)}
-                />
-                <MoneyField
-                  name="compareAtPrice"
-                  label="Compare-at price"
-                  value={values.compareAtPrice}
-                  error={errors.compareAtPrice}
-                  description="Optional. Set it to show the product on sale."
-                  onChange={(value) => set("compareAtPrice", value)}
-                />
-              </div>
-              {variants.length > 0 ? (
-                <FieldSet>
-                  <FieldLegend variant="label">Stock per variant</FieldLegend>
-                  <FieldDescription>
-                    Units available for each option combination. 0 marks it sold
-                    out.
-                  </FieldDescription>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {variants.map((variant) => (
-                      <TextField
-                        key={variant.id}
-                        name={`stock-${variant.id}`}
-                        idPrefix="product"
-                        label={variant.title}
-                        inputMode="numeric"
-                        value={variantStock[variant.id] ?? ""}
-                        error={variantErrors[variant.id]}
-                        onChange={(event) => {
-                          const value = event.target.value;
-                          setVariantStock((previous) => ({
-                            ...previous,
-                            [variant.id]: value,
-                          }));
-                          setVariantErrors((previous) =>
-                            Object.fromEntries(
-                              Object.entries(previous).filter(
-                                ([id]) => id !== variant.id,
-                              ),
-                            ),
-                          );
-                        }}
-                      />
-                    ))}
-                  </div>
-                </FieldSet>
-              ) : (
-                <TextField
-                  name="stock"
-                  idPrefix="product"
-                  label="Stock"
-                  inputMode="numeric"
-                  value={values.stock}
-                  onChange={(event) => set("stock", event.target.value)}
-                  error={errors.stock}
-                  description="Units available. 0 marks it sold out."
-                />
-              )}
+              <OptionsSection
+                options={setup.options}
+                errors={setupErrors.options}
+                onChange={(next) => {
+                  setSetup((current) => ({ ...current, options: next }));
+                  setSetupErrors((current) => ({
+                    ...current,
+                    options: {},
+                    general: undefined,
+                  }));
+                }}
+              />
+
+              <FieldSeparator>
+                {options.length > 0 ? "Variants" : "Pricing & stock"}
+              </FieldSeparator>
+
+              <VariantsSection
+                rows={rows}
+                hasOptions={options.length > 0}
+                errors={setupErrors.variants}
+                error={setupErrors.general}
+                onChange={(key, draft) => {
+                  setSetup((current) => ({
+                    ...current,
+                    variants: { ...current.variants, [key]: draft },
+                  }));
+                  setSetupErrors((current) => ({
+                    ...current,
+                    variants: Object.fromEntries(
+                      Object.entries(current.variants).filter(
+                        ([entry]) => entry !== key,
+                      ),
+                    ),
+                    general: undefined,
+                  }));
+                }}
+              />
 
               <FieldSeparator>Details</FieldSeparator>
 

@@ -4,6 +4,12 @@ import {
   listAdminProducts,
   updateProduct,
 } from "@/features/admin/server/products";
+import { VariantSaveError } from "@/features/admin/server/variants";
+import {
+  MAX_OPTIONS,
+  MAX_VARIANTS,
+  combinationProblem,
+} from "@/features/admin/utils/variants";
 import { toPublicUser } from "@/features/auth/utils/user";
 import { toDiscountCode } from "@/features/checkout/server/discounts";
 import { orderInclude, toOrder } from "@/features/orders/server/mappers";
@@ -15,24 +21,12 @@ import {
 } from "@/features/reviews/server/reviews";
 import { adminProcedure } from "@/lib/orpc/base";
 import { db } from "@/prisma/db";
+import { Prisma } from "@/prisma/generated/client";
 import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
 const id = z.object({ id: z.uuid() });
 const toman = z.number().int().nonnegative();
-
-const productFields = z.object({
-  name: z.string().trim().min(3).max(120),
-  brand: z.string().trim().min(2).max(60),
-  categoryId: z.string().min(1),
-  description: z.string().trim().min(20),
-  price: toman.positive(),
-  compareAtPrice: toman.nullable(),
-  stock: z.number().int().nonnegative(),
-  featured: z.boolean(),
-  tags: z.array(z.string().trim().toLowerCase().min(1)).max(20),
-  highlights: z.array(z.string().trim().min(1)).max(10),
-});
 
 const saleAbovePrice = (values: {
   price?: number | undefined;
@@ -46,6 +40,124 @@ const saleError = {
   path: ["compareAtPrice"],
   error: "Must be higher than the price",
 };
+
+const label = z.string().trim().min(1).max(40);
+
+/** Options in display order; `id`s keep existing rows through renames. */
+const optionsInput = z
+  .array(
+    z.object({
+      id: z.uuid().optional(),
+      name: label,
+      values: z
+        .array(z.object({ id: z.uuid().optional(), value: label }))
+        .min(1)
+        .max(30),
+    }),
+  )
+  .max(MAX_OPTIONS);
+
+/** One per combination, by value names in option order (`[]` without options). */
+const variantsInput = z
+  .array(
+    z
+      .object({
+        values: z.array(z.string().trim()),
+        sku: z
+          .string()
+          .trim()
+          .max(64)
+          .nullable()
+          .transform((sku) => sku || null),
+        price: toman.positive(),
+        compareAtPrice: toman.nullable(),
+        stock: z.number().int().nonnegative(),
+        isActive: z.boolean(),
+      })
+      .refine(saleAbovePrice, saleError),
+  )
+  .min(1)
+  .max(MAX_VARIANTS);
+
+const lower = (value: string) => value.toLowerCase();
+const hasDuplicates = (values: string[]) =>
+  new Set(values.map(lower)).size !== values.length;
+
+/** Options and Variants that fit together; checked whenever both are sent. */
+function checkVariantSetup(
+  input: {
+    options?: z.output<typeof optionsInput> | undefined;
+    variants?: z.output<typeof variantsInput> | undefined;
+  },
+  ctx: z.RefinementCtx,
+) {
+  const { options, variants } = input;
+  if (!options && !variants) return;
+  if (!options || !variants) {
+    ctx.addIssue({
+      code: "custom",
+      path: [options ? "variants" : "options"],
+      message: "Send options and variants together",
+    });
+    return;
+  }
+  if (hasDuplicates(options.map((option) => option.name)))
+    ctx.addIssue({
+      code: "custom",
+      path: ["options"],
+      message: "Option names must be different",
+    });
+  options.forEach((option, index) => {
+    if (hasDuplicates(option.values.map((value) => value.value)))
+      ctx.addIssue({
+        code: "custom",
+        path: ["options", index, "values"],
+        message: `${option.name} has the same value twice`,
+      });
+  });
+  const problem = combinationProblem(
+    options.map((option) => option.values.map((value) => value.value)),
+    variants.map((variant) => variant.values),
+  );
+  if (problem)
+    ctx.addIssue({ code: "custom", path: ["variants"], message: problem });
+  if (!variants.some((variant) => variant.isActive))
+    ctx.addIssue({
+      code: "custom",
+      path: ["variants"],
+      message: "Keep at least one variant active",
+    });
+}
+
+const productFields = z.object({
+  name: z.string().trim().min(3).max(120),
+  brand: z.string().trim().min(2).max(60),
+  categoryId: z.string().min(1),
+  description: z.string().trim().min(20),
+  featured: z.boolean(),
+  tags: z.array(z.string().trim().toLowerCase().min(1)).max(20),
+  highlights: z.array(z.string().trim().min(1)).max(10),
+  options: optionsInput,
+  variants: variantsInput,
+});
+
+/** A SKU already taken becomes a message the admin can act on. */
+async function savingVariants<T>(
+  save: () => Promise<T>,
+  conflict: (message: string) => Error,
+) {
+  try {
+    return await save();
+  } catch (error) {
+    if (error instanceof VariantSaveError) throw conflict(error.message);
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    )
+      throw conflict("A SKU you entered is already in use");
+    throw error;
+  }
+}
 
 const orderStatus = z.enum(["processing", "shipped", "delivered", "cancelled"]);
 const reviewStatus = z.enum(["pending", "published", "rejected"]);
@@ -81,9 +193,12 @@ const products = {
 
   create: adminProcedure
     .meta(openapi({ method: "POST", path: "/admin/products" }))
-    .input(productFields.refine(saleAbovePrice, saleError))
+    .input(productFields.superRefine(checkVariantSetup))
     .handler(async ({ input, errors }) => {
-      const product = await createProduct(input);
+      const product = await savingVariants(
+        () => createProduct(input),
+        (message) => errors.CONFLICT({ message }),
+      );
       if (!product) throw errors.BAD_REQUEST({ message: "Unknown category" });
       revalidateCatalog();
       return product;
@@ -94,18 +209,14 @@ const products = {
     .input(
       productFields
         .partial()
-        .extend({
-          id: z.uuid(),
-          variantStock: z
-            .array(
-              z.object({ id: z.uuid(), stock: z.number().int().nonnegative() }),
-            )
-            .optional(),
-        })
-        .refine(saleAbovePrice, saleError),
+        .extend({ id: z.uuid() })
+        .superRefine(checkVariantSetup),
     )
     .handler(async ({ input: { id, ...update }, errors }) => {
-      const product = await updateProduct(id, update);
+      const product = await savingVariants(
+        () => updateProduct(id, update),
+        (message) => errors.CONFLICT({ message }),
+      );
       if (!product) throw errors.NOT_FOUND();
       revalidateCatalog();
       return product;

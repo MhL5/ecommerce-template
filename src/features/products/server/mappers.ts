@@ -7,8 +7,11 @@ const productInclude = {
   category: true,
   images: { where: { variantId: null }, orderBy: { position: "asc" } },
   options: {
+    where: { isActive: true },
     orderBy: { position: "asc" },
-    include: { values: { orderBy: { position: "asc" } } },
+    include: {
+      values: { where: { isActive: true }, orderBy: { position: "asc" } },
+    },
   },
   variants: {
     where: { isActive: true },
@@ -50,7 +53,8 @@ function toSpecs(rows: AttributeValueRow[]): ProductSpec[] {
 /**
  * The shop's view of a product. Price and sale price come from the default
  * variant; stock is the sum over active variants. Options and variants are
- * only set for products that actually vary.
+ * only set for products that actually vary, and only offer the values some
+ * active variant has: deactivated combinations can't be picked or bought.
  */
 function toProduct(row: ProductRow): Product {
   const main =
@@ -78,13 +82,20 @@ function toProduct(row: ProductRow): Product {
   if (main?.sku) product.sku = main.sku;
 
   if (row.options.length > 0) {
+    const sold = new Set(
+      row.variants.flatMap((variant) =>
+        variant.optionValues.map((entry) => entry.optionValueId),
+      ),
+    );
     product.options = row.options.map((option) => ({
       name: option.name,
-      values: option.values.map((value) =>
-        value.swatch
-          ? { value: value.value, swatch: value.swatch }
-          : { value: value.value },
-      ),
+      values: option.values
+        .filter((value) => sold.has(value.id))
+        .map((value) =>
+          value.swatch
+            ? { value: value.value, swatch: value.swatch }
+            : { value: value.value },
+        ),
     }));
     product.variants = row.variants.map((variant) => ({
       price: variant.price,
