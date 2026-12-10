@@ -9,7 +9,7 @@ type CustomerRow = {
   role: PublicUser["role"] | null;
   joined: string | null;
   orders: number;
-  /** Toman, excluding cancelled orders. */
+  /** Toman, excluding cancelled and refunded orders. */
   spent: number;
   lastOrder: string | null;
 };
@@ -61,7 +61,11 @@ function buildCustomerRows(
       rows.set(email, row);
     }
     row.orders++;
-    if (order.status !== "cancelled" && order.status !== "pending")
+    if (
+      order.status !== "cancelled" &&
+      order.status !== "refunded" &&
+      order.status !== "pending"
+    )
       row.spent += order.totals.total;
     if (!row.lastOrder || order.createdAt > row.lastOrder) {
       row.lastOrder = order.createdAt;

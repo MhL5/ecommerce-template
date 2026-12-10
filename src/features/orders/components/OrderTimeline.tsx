@@ -59,6 +59,11 @@ function OrderTimeline({ order }: { order: Order }) {
               <span className="text-xs text-muted-foreground">
                 {step.at ? formatDate(step.at) : step.done ? "" : "Pending"}
               </span>
+              {step.detail && (
+                <span className="text-xs break-all text-muted-foreground">
+                  {step.detail}
+                </span>
+              )}
             </span>
           </li>
         );

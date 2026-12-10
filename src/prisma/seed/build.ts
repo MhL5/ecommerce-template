@@ -359,8 +359,21 @@ function toDbAddress(address: OrderAddress) {
 
 const HOUR = 3_600_000;
 
+/** A made-up Post-style Tracking Code, stable per order number. */
+function seedTrackingCode(orderNumber: string) {
+  const digits = [...orderNumber].reduce(
+    (sum, char, index) => (sum * 31 + char.charCodeAt(0) * (index + 1)) % 1e10,
+    7,
+  );
+  return String(digits).padStart(10, "0") + "IR";
+}
+
 /** Timeline that leads to the order's current status. */
-function statusTimeline(status: OrderStatus, placed: Date) {
+function statusTimeline(
+  status: OrderStatus,
+  placed: Date,
+  trackingCode: string,
+) {
   const at = (hours: number) => new Date(placed.getTime() + hours * HOUR);
   const events: { status: OrderStatus; createdAt: Date; note?: string }[] = [
     { status: "processing", createdAt: placed, note: "Order placed" },
@@ -368,7 +381,11 @@ function statusTimeline(status: OrderStatus, placed: Date) {
   if (status === "cancelled")
     events.push({ status, createdAt: at(3), note: "Cancelled and restocked" });
   if (status === "shipped" || status === "delivered")
-    events.push({ status: "shipped", createdAt: at(26) });
+    events.push({
+      status: "shipped",
+      createdAt: at(26),
+      note: `Tracking code ${trackingCode} (Post)`,
+    });
   if (status === "delivered")
     events.push({ status: "delivered", createdAt: at(26 + 72) });
   return events;
@@ -391,7 +408,9 @@ function buildOrders(catalog: ReturnType<typeof buildCatalog>) {
   for (const order of seedOrders) {
     const id = seedId(`order:${order.id}`);
     const placed = new Date(order.createdAt);
-    const timeline = statusTimeline(order.status, placed);
+    const shipped = order.status === "shipped" || order.status === "delivered";
+    const trackingCode = seedTrackingCode(order.number);
+    const timeline = statusTimeline(order.status, placed, trackingCode);
     const updatedAt = timeline.at(-1)!.createdAt;
     const discountId = order.discountCode
       ? seedId(`discount:${order.discountCode}`)
@@ -414,6 +433,8 @@ function buildOrders(catalog: ReturnType<typeof buildCatalog>) {
       shippingMethodName: methodName.get(order.shippingMethod) ?? "Standard",
       shippingAddress: toDbAddress(order.shippingAddress),
       cancelledAt: order.status === "cancelled" ? updatedAt : null,
+      trackingCode: shipped ? trackingCode : null,
+      deliveryCompany: shipped ? "Post" : null,
       createdAt: placed,
       updatedAt,
     });

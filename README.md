@@ -36,7 +36,7 @@ Then open http://localhost:3000. Use `pnpm build` for a production build, `pnpm 
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/admin`           | Dashboard: revenue / orders / average order / customers with change vs the previous 30 days, a 30-day revenue chart, orders by status, recent orders, low stock, best sellers |
 | `/admin/products`  | Add, edit, delete (archive) and feature products in a side-sheet form                                                                                                         |
-| `/admin/orders`    | Filter by status, search, open an order and move it Processing → Shipped → Delivered (or cancel it)                                                                           |
+| `/admin/orders`    | Filter by status, search, open an order and move it Processing → Shipped (with a tracking code) → Delivered, cancel it, or mark a paid cancelled / delivered order refunded                                                                         |
 | `/admin/customers` | Accounts and guest shoppers with order count, total spent and last order                                                                                                      |
 | `/admin/reviews`   | Moderation queue: publish, reject or delete reviews written by shoppers                                                                                                       |
 | `/admin/discounts` | Create, edit, switch off and delete promo codes, with start/end dates, a minimum subtotal and a usage limit; usage is counted from redemptions                                |
