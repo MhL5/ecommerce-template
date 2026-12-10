@@ -49,7 +49,7 @@ import {
 import { useAllOrders } from "@/features/orders/hooks/use-orders";
 import type { OrderStatus } from "@/features/orders/types";
 import { LOW_STOCK_THRESHOLD } from "@/features/products/utils/product";
-import { formatDate, formatPrice } from "@/lib/format";
+import { formatDate, formatPercent, formatPrice } from "@/lib/format";
 import {
   ArrowDownRight01Icon,
   ArrowUpRight01Icon,
@@ -68,8 +68,7 @@ function ChangeBadge({ value }: { value: number | null }) {
         icon={up ? ArrowUpRight01Icon : ArrowDownRight01Icon}
         strokeWidth={2}
       />
-      {up ? "+" : ""}
-      {value}%
+      {formatPercent(value, { signed: true })}
     </Badge>
   );
 }

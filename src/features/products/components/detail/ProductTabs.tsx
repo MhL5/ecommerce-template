@@ -13,7 +13,12 @@ import { ProductRating } from "@/features/products/components/ProductRating";
 import type { Product } from "@/features/products/types";
 import { ReviewPrompt } from "@/features/reviews/components/ReviewPrompt";
 import type { ProductReviewSummary } from "@/features/reviews/types";
-import { formatDate, pluralize } from "@/lib/format";
+import {
+  formatDate,
+  formatNumber,
+  formatRating,
+  pluralize,
+} from "@/lib/format";
 import { type ReactNode, useState, useSyncExternalStore } from "react";
 
 type TabValue = "description" | "specs" | "reviews";
@@ -41,7 +46,7 @@ function ReviewList({
         {reviewCount > 0 && (
           <>
             <p className="text-4xl font-semibold tabular-nums">
-              {rating.toFixed(1)}
+              {formatRating(rating)}
             </p>
             <ProductRating rating={rating} />
             <p className="text-sm text-muted-foreground">
@@ -106,7 +111,7 @@ function ProductTabs({
           <TabsTrigger value="description">Description</TabsTrigger>
           <TabsTrigger value="specs">Specifications</TabsTrigger>
           <TabsTrigger value="reviews">
-            Reviews ({reviews.reviewCount.toLocaleString("en-US")})
+            Reviews ({formatNumber(reviews.reviewCount)})
           </TabsTrigger>
         </TabsList>
         <TabsContent value="description" className="max-w-3xl pt-4">

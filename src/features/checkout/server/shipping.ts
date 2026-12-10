@@ -1,11 +1,13 @@
 import type { ShippingMethod } from "@/features/cart/utils/totals";
 import { db } from "@/prisma/db";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
+
+const SHIPPING_METHODS_TAG = "shipping-methods";
 
 /** Active shipping methods in display order. Rarely change, so cached. */
 async function getShippingMethods(): Promise<ShippingMethod[]> {
   "use cache";
-  cacheTag("shipping-methods");
+  cacheTag(SHIPPING_METHODS_TAG);
   cacheLife("hours");
 
   const rows = await db.shippingMethod.findMany({
@@ -21,4 +23,9 @@ async function getShippingMethods(): Promise<ShippingMethod[]> {
   }));
 }
 
-export { getShippingMethods };
+/** Called after the admin changes a Shipping Method. */
+function revalidateShippingMethods() {
+  revalidateTag(SHIPPING_METHODS_TAG, { expire: 0 });
+}
+
+export { getShippingMethods, revalidateShippingMethods };
